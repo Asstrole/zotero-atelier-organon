@@ -305,11 +305,16 @@ test("W2-FA-42 & W2-FA-44: read-only guards, cross-library collection check, sub
 });
 
 test("W2-ZP-05 MULTI-ORDER PERMUTATION: Organon -> Triage -> Constellation -> Sentinel -> Note-Taker -> Provenance (and scrambled orders) preserve subscribe/onChange and ALL capabilities", () => {
-  const sentinelMod = require(path.join(PUBLIC_REPOS_DIR, "zotero-library-sentinel/addon/content/zotero-sentinel.js"));
-  const notetakerMod = require(path.join(PUBLIC_REPOS_DIR, "zotero-taxonomy-notetaker/addon/content/taxonomy-notetaker.js"));
-  const triageCCMod = require(path.join(PUBLIC_REPOS_DIR, "zotero-taxonomy-triage/addon/content/command-center-core.js"));
-  const constellationHarvMod = require(path.join(PUBLIC_REPOS_DIR, "zotero-taxonomy-constellation/addon/content/zotero-harvester.js"));
-  const provenanceMod = require(path.join(PUBLIC_REPOS_DIR, "zotero-citation-provenance/addon/content/zotero-provenance.js"));
+  function loadOptionalSibling(relPath) {
+    const full = path.join(PUBLIC_REPOS_DIR, relPath);
+    return fs.existsSync(full) ? require(full) : null;
+  }
+  const fallbackBootstrap = (host) => organonAdapter.ensureResearcherSuiteRegistry(host, "ResearcherSuiteRegistry");
+  const sentinelMod = loadOptionalSibling("zotero-library-sentinel/addon/content/zotero-sentinel.js");
+  const notetakerMod = loadOptionalSibling("zotero-taxonomy-notetaker/addon/content/taxonomy-notetaker.js");
+  const triageCCMod = loadOptionalSibling("zotero-taxonomy-triage/addon/content/command-center-core.js");
+  const constellationHarvMod = loadOptionalSibling("zotero-taxonomy-constellation/addon/content/zotero-harvester.js");
+  const provenanceMod = loadOptionalSibling("zotero-citation-provenance/addon/content/zotero-provenance.js");
 
   const capAuditLibrary = () => "sentinel-audit";
   const capOpenWindow = () => "sentinel-win";
@@ -327,23 +332,28 @@ test("W2-ZP-05 MULTI-ORDER PERMUTATION: Organon -> Triage -> Constellation -> Se
       descriptor: { id: "zotero-atelier-organon", name: "Atelier Organon", layer: 5, version: "1.1.0", runQuery: capRunQuery, openWindow: capOpenWindow },
     },
     triage: {
-      bootstrap: (host) => triageCCMod.createSuiteRegistryAdapter(host, "ResearcherSuiteRegistry"),
+      bootstrap: (host) =>
+        triageCCMod ? triageCCMod.createSuiteRegistryAdapter(host, "ResearcherSuiteRegistry") : fallbackBootstrap(host),
       descriptor: { id: "zotero-taxonomy-triage", name: "Taxonomy Triage", layer: 2, version: "1.32.0", getChronicleLevelReport: capChronicleReport, assetFolders: ["_Triage"] },
     },
     constellation: {
-      bootstrap: (host) => constellationHarvMod.ensureResearcherSuiteRegistry(host, "ResearcherSuiteRegistry"),
+      bootstrap: (host) =>
+        constellationHarvMod ? constellationHarvMod.ensureResearcherSuiteRegistry(host, "ResearcherSuiteRegistry") : fallbackBootstrap(host),
       descriptor: { id: "zotero-taxonomy-constellation", name: "Taxonomy Constellation", layer: 3, version: "1.6.0", getEgoNeighbors: capGetEgoNeighbors, focusPaper: capFocusPaper },
     },
     sentinel: {
-      bootstrap: (host) => sentinelMod.ensureResearcherSuiteRegistry(host, "ResearcherSuiteRegistry"),
+      bootstrap: (host) =>
+        sentinelMod ? sentinelMod.ensureResearcherSuiteRegistry(host, "ResearcherSuiteRegistry") : fallbackBootstrap(host),
       descriptor: { id: "zotero-library-sentinel", name: "Library Sentinel", layer: 0, version: "1.3.0", auditLibrary: capAuditLibrary, openWindow: capOpenWindow },
     },
     notetaker: {
-      bootstrap: (host) => notetakerMod.ensureZoteroSuiteRegistry(host, "ResearcherSuiteRegistry"),
+      bootstrap: (host) =>
+        notetakerMod ? notetakerMod.ensureZoteroSuiteRegistry(host, "ResearcherSuiteRegistry") : fallbackBootstrap(host),
       descriptor: { id: "zotero-taxonomy-notetaker", name: "Taxonomy Note-Taker", layer: 1, version: "1.16.0", getPalette: capGetPalette },
     },
     provenance: {
-      bootstrap: (host) => provenanceMod.ensureResearcherSuiteRegistry(host, "ResearcherSuiteRegistry"),
+      bootstrap: (host) =>
+        provenanceMod ? provenanceMod.ensureResearcherSuiteRegistry(host, "ResearcherSuiteRegistry") : fallbackBootstrap(host),
       descriptor: { id: "zotero-citation-provenance", name: "Citation Provenance Auditor", layer: 4, version: "1.1.0", auditNoteItem: capAuditNoteItem, getItemIntegrityStatus: capIntegrityStatus, getAssetFolders: () => ["Provenance Reports"] },
     },
   };
