@@ -29,8 +29,23 @@
     return (prefix || "blk") + "-" + Math.random().toString(36).slice(2, 9);
   }
 
+  const FORBIDDEN_PROTO_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+  function sanitizePlainClone(val) {
+    if (Array.isArray(val)) return val.map(sanitizePlainClone);
+    if (val && typeof val === "object") {
+      const out = {};
+      for (const k of Object.keys(val)) {
+        if (FORBIDDEN_PROTO_KEYS.has(k)) continue;
+        out[k] = sanitizePlainClone(val[k]);
+      }
+      return out;
+    }
+    return val;
+  }
+
   function deepClone(obj) {
-    return JSON.parse(JSON.stringify(obj));
+    return sanitizePlainClone(JSON.parse(JSON.stringify(obj)));
   }
 
   function createBlock(type, overrides) {

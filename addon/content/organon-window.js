@@ -1199,10 +1199,6 @@
 
     root.appendChild(ctxPanel);
 
-    if (state.statusMsg) {
-      root.appendChild(el(doc, "div", "zao-status" + (state.statusErr ? " is-err" : ""), state.statusMsg));
-    }
-
     if (state.isDemoMode) {
       const demoBanner = el(doc, "div", "zao-demo-banner");
       const copyBox = el(doc, "div", "zao-demo-copy");
@@ -1654,12 +1650,20 @@
     }
     header.appendChild(brand);
 
-    const hRight = el(doc, "div", "zao-row");
+    const hRight = el(doc, "div", "zao-brand-right");
+    hRight.style.display = "inline-flex";
+    hRight.style.flexWrap = "nowrap";
+    hRight.style.alignItems = "center";
+    hRight.style.gap = "6px";
+    hRight.style.marginLeft = "auto";
+    hRight.style.flexShrink = "0";
+
+    const tabRightControls = el(doc, "div", "zao-row");
     if (state.provider === "cli-agy") {
       const qTxt = state.agyUsage && state.agyUsage.ok ? state.agyUsage.summary : "↻ AGY Quota";
       const qBtn = el(doc, "button", "zao-quota", qTxt);
       qBtn.addEventListener("click", refreshAgyQuota);
-      hRight.appendChild(qBtn);
+      tabRightControls.appendChild(qBtn);
     }
     const demoHeadBtn = el(doc, "button", "zao-btn is-sm", state.isDemoMode ? "Clear Demo" : "🧪 Demo");
     demoHeadBtn.setAttribute("title", state.isDemoMode ? "Clear the offline demo thread" : "Load a $0.00 offline multi-model demo session");
@@ -1667,7 +1671,7 @@
       if (state.isDemoMode) clearDemoThread();
       else loadDemoThread();
     });
-    hRight.appendChild(demoHeadBtn);
+    tabRightControls.appendChild(demoHeadBtn);
 
     const themeBtn = el(doc, "button", "zao-btn is-sm", state.theme === "dark" ? "Light" : "Dark");
     themeBtn.addEventListener("click", () => {
@@ -1677,7 +1681,7 @@
       if (api) api.setPref("themeMode", "user:" + state.theme);
       render();
     });
-    hRight.appendChild(themeBtn);
+    tabRightControls.appendChild(themeBtn);
 
     const openOrganonStudioGuide = (targetGuideId) => {
       if (typeof AporiaPipelineGuideZotero !== "undefined" && typeof AporiaPipelineGuideZotero.openStudioGuideDialog === "function") {
@@ -1717,6 +1721,9 @@
         sourcePluginName: "Atelier Organon (Zotero)",
       }));
     }
+    if (typeof AporiaPipelineGuideZotero !== "undefined" && typeof AporiaPipelineGuideZotero.createCaptureCartButton === "function") {
+      hRight.appendChild(AporiaPipelineGuideZotero.createCaptureCartButton(doc));
+    }
     if (typeof AporiaPipelineGuideZotero !== "undefined" && AporiaPipelineGuideZotero.createDoctorIconButton) {
       hRight.appendChild(AporiaPipelineGuideZotero.createDoctorIconButton(doc, {
         stageId: "l5-ai",
@@ -1726,12 +1733,6 @@
     }
     hRight.appendChild(guideBtn);
 
-    const brandPair = el(doc, "span", "zao-brand-right");
-    brandPair.style.display = "inline-flex";
-    brandPair.style.flexWrap = "nowrap";
-    brandPair.style.alignItems = "center";
-    brandPair.style.gap = "6px";
-    brandPair.style.flexShrink = "0";
     const aaSeal = el(doc, "button", "zao-aa-corner-seal");
     aaSeal.setAttribute("type", "button");
     aaSeal.setAttribute("title", "Aporia Atelier — Open Command Center");
@@ -1742,8 +1743,7 @@
     aaSealImg.setAttribute("alt", "");
     aaSeal.appendChild(aaSealImg);
     aaSeal.addEventListener("click", () => api && api.openCommandCenterOrWorkbench(window));
-    brandPair.appendChild(aaSeal);
-    hRight.appendChild(brandPair);
+    hRight.appendChild(aaSeal);
     header.appendChild(hRight);
     root.appendChild(header);
 
@@ -1757,8 +1757,13 @@
     stTab.addEventListener("click", () => { state.tab = "studio"; render(); });
     tLeft.appendChild(stTab);
     tabs.appendChild(tLeft);
-    tabs.appendChild(el(doc, "span", "zao-sub", "ao-blueprint-pack-v1 · Non-destructive Zotero Note Write-Back"));
+    tabRightControls.insertBefore(el(doc, "span", "zao-sub", "ao-blueprint-pack-v1 · Non-destructive Zotero Note Write-Back"), tabRightControls.firstChild);
+    tabs.appendChild(tabRightControls);
     root.appendChild(tabs);
+
+    if (state.statusMsg) {
+      root.appendChild(el(doc, "div", "zao-status" + (state.statusErr ? " is-err" : ""), state.statusMsg));
+    }
 
     if (state.showGuide) {
       const gCard = el(doc, "div", "zao-card");
@@ -1829,6 +1834,20 @@
   window.AtelierOrganonUI = {
     async init() {
       loadInitialSettings();
+      if (!window._zaoHotkeysBound) {
+        window._zaoHotkeysBound = true;
+        const tabIds = ["workbench", "studio"];
+        window.addEventListener("keydown", (ev) => {
+          if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey) {
+            const idx = parseInt(String(ev.key || ""), 10);
+            if (idx >= 1 && idx <= tabIds.length) {
+              ev.preventDefault();
+              state.tab = tabIds[idx - 1];
+              render();
+            }
+          }
+        });
+      }
       try {
         if (window.matchMedia) {
           const mq = window.matchMedia("(prefers-color-scheme: light)");

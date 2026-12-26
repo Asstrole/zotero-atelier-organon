@@ -93,7 +93,7 @@
 
   function readItemTags(item) {
     if (!item) return [];
-    if (typeof item.getTags === "function") {
+    if (typeof item.getTags === "function" && (typeof item.isDataLoaded !== "function" || item.isDataLoaded("tags"))) {
       try {
         return (item.getTags() || [])
           .map((t) => (typeof t === "string" ? t : t && t.tag ? String(t.tag) : ""))
@@ -401,16 +401,43 @@
     if (host[propName] && typeof host[propName].registerPlugin === "function") {
       const existing = host[propName];
       const extraListeners = new Set();
+      const isDeadFn = (fn) => {
+        try {
+          return typeof Components !== "undefined" && Components.utils && typeof Components.utils.isDeadWrapper === "function" && Components.utils.isDeadWrapper(fn);
+        } catch (_) {
+          return false;
+        }
+      };
       const notifyExtra = (event, detail) => {
         for (const fn of [...extraListeners]) {
-          try { fn(event, detail); } catch (_) {}
+          if (isDeadFn(fn)) {
+            extraListeners.delete(fn);
+            continue;
+          }
+          try {
+            fn(event, detail);
+          } catch (e) {
+            if (/dead object/i.test(String((e && e.message) || e || "")) || isDeadFn(fn)) {
+              extraListeners.delete(fn);
+            }
+          }
         }
       };
       if (typeof existing.subscribe !== "function" && typeof existing.onChange !== "function") {
         const polyListeners = new Set();
         const notifyPoly = (event, detail) => {
           for (const fn of [...polyListeners]) {
-            try { fn(event, detail); } catch (_) {}
+            if (isDeadFn(fn)) {
+              polyListeners.delete(fn);
+              continue;
+            }
+            try {
+              fn(event, detail);
+            } catch (e) {
+              if (/dead object/i.test(String((e && e.message) || e || "")) || isDeadFn(fn)) {
+                polyListeners.delete(fn);
+              }
+            }
           }
         };
         existing.subscribe = function (listener) {
@@ -575,7 +602,17 @@
     const listeners = new Set();
     const notify = (event, detail) => {
       for (const fn of [...listeners]) {
-        try { fn(event, detail); } catch (_) {}
+        try {
+          if (typeof Components !== "undefined" && Components.utils && typeof Components.utils.isDeadWrapper === "function" && Components.utils.isDeadWrapper(fn)) {
+            listeners.delete(fn);
+            continue;
+          }
+          fn(event, detail);
+        } catch (e) {
+          if (/dead object/i.test(String((e && e.message) || e || ""))) {
+            listeners.delete(fn);
+          }
+        }
       }
     };
     const registerPlugin = function (descriptor) {
@@ -1952,8 +1989,10 @@
       ".zao-pane-pill.is-route { border-color:rgba(167,139,250,0.52); background:rgba(139,92,246,0.15); color:#5b21b6; }",
       ".zao-pane-pill.is-miss { border-color:rgba(148,163,184,0.28); background:rgba(148,163,184,0.08); opacity:0.75; }",
       ".zao-pane-acts { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px; min-width:0; }",
-      ".zao-pane-btn { appearance:none; box-sizing:border-box; margin:0; width:100%; min-width:0; font-size:10.3px; font-weight:650; padding:3.5px 7px; border-radius:5.5px; border:1px solid rgba(148,163,184,0.28); background:rgba(15,23,42,0.58); color:inherit; box-shadow:inset 0 1px 0 rgba(255,255,255,0.035); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
-      "@media (prefers-color-scheme: light) { .zao-pane-btn { background:#ffffff; border-color:#cbd5e1; box-shadow:none; } }",
+      ".zao-pane-btn { appearance:none; box-sizing:border-box; margin:0; width:100%; min-width:0; font-size:10.3px; font-weight:650; padding:3.5px 7px; border-radius:5.5px; border:1px solid rgba(148,163,184,0.32); background:rgba(15,23,42,0.72); color:#f1f5f9; box-shadow:inset 0 1px 0 rgba(255,255,255,0.035); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
+      "@media (prefers-color-scheme: light) { .zao-pane-btn { background:linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%); border-color:#cbd5e1; color:#0f172a; box-shadow:0 1px 2px rgba(15,23,42,0.06); } }",
+      ":root[data-color-scheme=\"light\"] .zao-pane-btn { background:linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%); border-color:#cbd5e1; color:#0f172a; box-shadow:0 1px 2px rgba(15,23,42,0.06); }",
+      ":root[data-color-scheme=\"dark\"] .zao-pane-btn { background:rgba(15,23,42,0.72); border-color:rgba(148,163,184,0.32); color:#f1f5f9; }",
       ".zao-pane-btn:hover { background:rgba(139,92,246,0.18); border-color:rgba(167,139,250,0.58); }",
       ".zao-pane-ask { display:flex; gap:5px; align-items:center; width:100%; max-width:100%; min-width:0; box-sizing:border-box; padding:4px 5px; border-radius:7px; border:1px solid rgba(167,139,250,0.24); background:rgba(9,14,26,0.52); }",
       "@media (prefers-color-scheme: light) { .zao-pane-ask { border-color:#cbd5e1; background:#f8fafc; } }",
@@ -1998,9 +2037,33 @@
         }
         return eligible;
       },
-      onRender({ doc, body, item }) {
+      onRender: function renderOrganonPaneSection({ doc, body, item }) {
         const targetDoc = doc || body.ownerDocument;
         ensureItemPaneStyle(targetDoc);
+        const winForWatch = targetDoc.defaultView || Zotero.getMainWindow();
+        body._zaoLiveCtx = { doc: targetDoc, body, item };
+        if (!body._zaoThemeWatchBound && winForWatch && targetDoc.documentElement) {
+          body._zaoThemeWatchBound = true;
+          const rerenderOnTheme = () => {
+            const ctx = body._zaoLiveCtx;
+            if (!ctx || !ctx.item || ctx.item.deleted || !body.isConnected) return;
+            renderOrganonPaneSection(ctx);
+          };
+          try {
+            if (typeof winForWatch.MutationObserver === "function") {
+              const mo = new winForWatch.MutationObserver(rerenderOnTheme);
+              mo.observe(targetDoc.documentElement, { attributes: true, attributeFilter: ["data-color-scheme"] });
+              winForWatch.addEventListener("unload", () => { try { mo.disconnect(); } catch (_) {} }, { once: true });
+            }
+            if (typeof winForWatch.matchMedia === "function") {
+              const mq = winForWatch.matchMedia("(prefers-color-scheme: dark)");
+              if (typeof mq.addEventListener === "function") {
+                mq.addEventListener("change", rerenderOnTheme);
+                winForWatch.addEventListener("unload", () => { try { mq.removeEventListener("change", rerenderOnTheme); } catch (_) {} }, { once: true });
+              }
+            }
+          } catch (_) {}
+        }
         const host = body.querySelector("#zao-pane-content") || body;
         while (host.firstChild) host.removeChild(host.firstChild);
         const mk = (tag, cls, text) => {

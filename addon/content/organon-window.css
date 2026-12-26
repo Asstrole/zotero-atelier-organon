@@ -67,7 +67,7 @@ html, body {
 
 .zao-header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 10px;

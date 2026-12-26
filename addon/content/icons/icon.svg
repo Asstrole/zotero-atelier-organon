@@ -1,16 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Atelier Organon icon">
   <defs>
     <linearGradient id="zao-icon-grad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4f46e5"/>
-      <stop offset="0.55" stop-color="#6366f1"/>
-      <stop offset="1" stop-color="#0ea5e9"/>
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#4f46e5"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="44" height="44" rx="12" fill="#0b101b" stroke="#24324a" stroke-width="1.5"/>
-  <circle cx="24" cy="24" r="12.5" fill="url(#zao-icon-grad)" fill-opacity="0.22" stroke="url(#zao-icon-grad)" stroke-width="2.4"/>
-  <circle cx="24" cy="24" r="4.2" fill="#38bdf8"/>
-  <line x1="24" y1="7.5" x2="24" y2="12.5" stroke="#a78bfa" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="24" y1="35.5" x2="24" y2="40.5" stroke="#a78bfa" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="7.5" y1="24" x2="12.5" y2="24" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="35.5" y1="24" x2="40.5" y2="24" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="2" y="2" width="44" height="44" rx="11" fill="url(#zao-icon-grad)"/>
+  <circle cx="24" cy="24" r="12.2" fill="#ffffff" fill-opacity="0.2" stroke="#ffffff" stroke-width="2.4"/>
+  <circle cx="24" cy="24" r="4.4" fill="#fef3c7"/>
+  <line x1="24" y1="7.5" x2="24" y2="12.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="24" y1="35.5" x2="24" y2="40.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="7.5" y1="24" x2="12.5" y2="24" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="35.5" y1="24" x2="40.5" y2="24" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
 </svg>

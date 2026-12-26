@@ -7,9 +7,9 @@ window.AtelierOrganonPrefs = {
     const api = Zotero.AtelierOrganon;
     if (!api) return;
     const pgz =
+      (typeof Zotero !== "undefined" && Zotero ? Zotero.AporiaPipelineGuideZotero : null) ||
       window.AporiaPipelineGuideZotero ||
-      (typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null) ||
-      (typeof Zotero !== "undefined" && Zotero ? Zotero.AporiaPipelineGuideZotero : null);
+      (typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null);
     if (pgz && typeof pgz.enhancePreferenceBrandRow === "function") {
       pgz.enhancePreferenceBrandRow(document, {
         rowSelector: ".zao-brand-row",
