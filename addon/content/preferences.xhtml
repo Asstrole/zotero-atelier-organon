@@ -1,0 +1,104 @@
+<vbox id="zao-prefpane" onload="window.AtelierOrganonPrefs &amp;&amp; window.AtelierOrganonPrefs.init()"
+      xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+      xmlns:html="http://www.w3.org/1999/xhtml">
+
+  <html:div class="zao-brand-row">
+    <html:img src="chrome://atelier-organon/content/icons/logo-bento.svg" width="76" height="46" alt="" class="zao-logo-graphic"/>
+    <html:h2>Atelier Organon</html:h2>
+    <html:button id="zao-pref-aa-btn" type="button" class="zao-aa-btn" title="Aporia Atelier — Open Command Center or Workbench">
+      <html:img src="chrome://atelier-organon/content/icons/aporia-atelier.svg" width="15" height="15" alt=""/>
+      <html:span>Aporia Atelier</html:span>
+    </html:button>
+    <html:button id="zao-pref-aa-seal" type="button" class="zao-aa-corner-seal" title="Aporia Atelier — Open Command Center or Workbench" onclick="var b=document.getElementById('zao-pref-aa-btn');if(b)b.click();">
+      <html:img src="chrome://atelier-organon/content/icons/aporia-atelier.svg" width="22" height="22" alt=""/>
+    </html:button>
+  </html:div>
+
+  <html:div class="zao-suite-strip">
+    <html:div id="zao-suite-pills" class="zao-suite-pills"></html:div>
+    <html:div class="zao-row">
+      <button id="zao-pref-open-workbench" label="Open AI Workbench"/>
+      <button id="zao-pref-test-conn" label="Test Connection"/>
+      <button id="zao-pref-ollama-models" label="↻ Fetch Ollama Models"/>
+    </html:div>
+    <html:div id="zao-pref-status" class="zao-status" hidden="true"></html:div>
+  </html:div>
+
+  <groupbox>
+    <label><html:h2>Privacy &amp; Provider Routing</html:h2></label>
+    <html:div class="zao-privacy">
+      Requests run <html:strong>only</html:strong> when you explicitly click Run, Send, or Test Connection. Nothing runs automatically in the background. When left blank, Gemini, Anthropic, and OpenAI keys fall back read-only to keys configured in <html:strong>Taxonomy Triage</html:strong>.
+    </html:div>
+
+    <html:div class="zao-row">
+      <label value="Active provider:"/>
+      <html:select id="zao-pref-provider"></html:select>
+      <label value="Model:"/>
+      <html:input id="zao-pref-model" type="text" style="width: 18em;"/>
+    </html:div>
+    <html:div class="zao-row">
+      <label value="Default routing tier:"/>
+      <html:select id="zao-pref-tier">
+        <html:option value="auto">Auto (Heuristic Fast / Frontier)</html:option>
+        <html:option value="active">Active (Always use selected provider)</html:option>
+        <html:option value="fast">Fast Tier</html:option>
+        <html:option value="frontier">Frontier Tier</html:option>
+      </html:select>
+      <html:label><html:input id="zao-pref-twophase" type="checkbox"/> Enable 2-Phase Orchestrate (Frontier plans → Fast executes)</html:label>
+    </html:div>
+    <html:div class="zao-row">
+      <label value="Fast tier:"/>
+      <html:select id="zao-pref-fast-provider"></html:select>
+      <html:input id="zao-pref-fast-model" type="text" style="width: 16em;"/>
+    </html:div>
+    <html:div class="zao-row">
+      <label value="Frontier tier:"/>
+      <html:select id="zao-pref-frontier-provider"></html:select>
+      <html:input id="zao-pref-frontier-model" type="text" style="width: 16em;"/>
+    </html:div>
+    <html:div id="zao-pref-key-status" class="zao-hint"></html:div>
+  </groupbox>
+
+  <groupbox>
+    <label><html:h2>BYOK API Keys &amp; Local Endpoints</html:h2></label>
+    <html:div class="zao-row"><label value="Google Gemini key:"/><html:input id="zao-key-gemini" type="password" class="zao-key" placeholder="Blank inherits Taxonomy Triage key if set"/></html:div>
+    <html:div class="zao-row"><label value="Anthropic Claude key:"/><html:input id="zao-key-anthropic" type="password" class="zao-key" placeholder="Blank inherits Taxonomy Triage key if set"/></html:div>
+    <html:div class="zao-row"><label value="OpenAI key:"/><html:input id="zao-key-openai" type="password" class="zao-key" placeholder="Blank inherits Taxonomy Triage key if set"/></html:div>
+    <html:div class="zao-row"><label value="OpenRouter key:"/><html:input id="zao-key-openrouter" type="password" class="zao-key"/></html:div>
+    <html:div class="zao-row"><label value="Groq key:"/><html:input id="zao-key-groq" type="password" class="zao-key"/></html:div>
+    <html:div class="zao-row"><label value="DeepSeek key:"/><html:input id="zao-key-deepseek" type="password" class="zao-key"/></html:div>
+    <html:div class="zao-row"><label value="Ollama Base URL:"/><html:input id="zao-url-ollama" type="text" class="zao-url" placeholder="http://localhost:11434/v1"/></html:div>
+    <html:div class="zao-row"><label value="LM Studio Base URL:"/><html:input id="zao-url-lmstudio" type="text" class="zao-url" placeholder="http://localhost:1234/v1"/></html:div>
+    <html:div class="zao-row"><label value="Custom Base URL:"/><html:input id="zao-url-custom" type="text" class="zao-url" placeholder="https://example.org/v1"/></html:div>
+    <html:div class="zao-row"><label value="Custom API key:"/><html:input id="zao-key-custom" type="password" class="zao-key"/></html:div>
+  </groupbox>
+
+  <groupbox>
+    <label><html:h2>Optional Desktop CLI Runners</html:h2></label>
+    <html:div class="zao-hint">Uses local binaries via Mozilla Subprocess when selected. Leave default names to resolve via PATH.</html:div>
+    <html:div class="zao-row"><label value="AGY CLI path:"/><html:input id="zao-cli-agy" type="text" style="width: 14em;"/><label value="Claude CLI path:"/><html:input id="zao-cli-claude" type="text" style="width: 14em;"/></html:div>
+    <html:div class="zao-row"><label value="Gemini CLI path:"/><html:input id="zao-cli-gemini" type="text" style="width: 14em;"/><label value="Codex CLI path:"/><html:input id="zao-cli-codex" type="text" style="width: 14em;"/></html:div>
+    <html:div class="zao-row"><label value="Custom CLI path:"/><html:input id="zao-cli-custom" type="text" style="width: 14em;"/><label value="Args template:"/><html:input id="zao-cli-args" type="text" style="width: 14em;"/></html:div>
+    <html:div class="zao-row"><html:label><html:input id="zao-cli-flatpak" type="checkbox"/> Wrap CLI invocations via <html:code>flatpak-spawn --host</html:code></html:label></html:div>
+    <html:div class="zao-hint">Enable this on Linux if Zotero is installed via Flatpak and your CLI binaries live on the host system.</html:div>
+  </groupbox>
+
+  <groupbox>
+    <label><html:h2>Context Grounding &amp; Note Write-Back</html:h2></label>
+    <html:div class="zao-row">
+      <html:label><html:input id="zao-ctx-fulltext" type="checkbox"/> PDF Fulltext</html:label>
+      <html:label><html:input id="zao-ctx-anns" type="checkbox"/> Highlights &amp; Annotations</html:label>
+      <html:label><html:input id="zao-ctx-notes" type="checkbox"/> Child Notes</html:label>
+      <html:label><html:input id="zao-ctx-obj" type="checkbox"/> Suite Objectives</html:label>
+      <html:label><html:input id="zao-ctx-pal" type="checkbox"/> Suite Palette</html:label>
+    </html:div>
+    <html:div class="zao-row">
+      <label value="Max chars / item:"/>
+      <html:input id="zao-ctx-chars" type="number" min="1200" max="120000" class="zao-num"/>
+      <label value="Max items:"/>
+      <html:input id="zao-ctx-items" type="number" min="1" max="20" class="zao-num"/>
+      <label value="Saved note tag:"/>
+      <html:input id="zao-note-tag" type="text" style="width: 12em;"/>
+    </html:div>
+  </groupbox>
+</vbox>

@@ -1,0 +1,14 @@
+atelier-organon-tools-open =
+    .label = Atelier Organon: Open AI Workbench…
+atelier-organon-item-open =
+    .label = Atelier Organon: Ask About Selected Item(s)…
+atelier-organon-item-explain =
+    .label = Atelier Organon: Explain Paper (/explain-paper)
+atelier-organon-item-compare =
+    .label = Atelier Organon: Compare Selected Papers (/compare-selected)
+atelier-organon-collection-open =
+    .label = Atelier Organon: Open Workbench on Collection…
+atelier-organon-pane-header =
+    .label = Atelier Organon
+atelier-organon-pane-sidenav =
+    .tooltiptext = Atelier Organon — Multi-Model AI Workbench & Blueprint Studio
