@@ -11,6 +11,33 @@
     return node;
   }
 
+  function appendGiftIconLabel(doc, btn, labelText) {
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const gSvg = doc.createElementNS(SVG_NS, "svg");
+    gSvg.setAttribute("viewBox", "0 0 24 24");
+    gSvg.setAttribute("width", "12");
+    gSvg.setAttribute("height", "12");
+    gSvg.setAttribute("fill", "none");
+    gSvg.setAttribute("stroke", "currentColor");
+    gSvg.setAttribute("stroke-width", "2");
+    gSvg.setAttribute("stroke-linecap", "round");
+    gSvg.setAttribute("stroke-linejoin", "round");
+    gSvg.setAttribute("class", "zao-btn-ico-svg");
+    for (const d of [
+      "M20 12v10H4V12",
+      "M2 7h20v5H2z",
+      "M12 22V7",
+      "M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z",
+      "M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z",
+    ]) {
+      const p = doc.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      gSvg.appendChild(p);
+    }
+    btn.appendChild(gSvg);
+    btn.appendChild(doc.createTextNode(labelText));
+  }
+
   function getZotero() {
     try {
       return window.opener && window.opener.Zotero ? window.opener.Zotero : null;
@@ -75,6 +102,7 @@
     savedNotes: new Set(),
     savedThreads: [],
     showThreadsDrawer: false,
+    expandBlueprints: false,
     speakingIdx: -1,
     // Blueprint Studio state
     studioSelectedId: "",
@@ -895,13 +923,25 @@
 
     // Command Action Bezel (1:1 parity with Obsidian OrganonView .ao-cmd-bezel)
     const cmdBezel = el(doc, "div", "zao-cmd-bezel");
-    const openStudioQuickBtn = el(doc, "button", "zao-btn is-sm is-accent", "🧩 Blueprint Studio");
+    const cmdMeta = el(doc, "div", "zao-cmd-meta");
+    cmdMeta.appendChild(el(doc, "span", "zao-cmd-kicker", "THREAD & SHARE"));
+    cmdMeta.appendChild(
+      el(
+        doc,
+        "span",
+        "zao-cmd-bp-readout" + (state.activeBlueprint ? " is-active" : ""),
+        state.activeBlueprint ? state.activeBlueprint.cmd : bps.length + " blueprints"
+      )
+    );
+    const openStudioQuickBtn = el(doc, "button", "zao-cmd-studio-link", "Studio ↗");
+    openStudioQuickBtn.setAttribute("type", "button");
     openStudioQuickBtn.setAttribute("title", "Open Visual Blueprint Studio (build, reorder, and share templates)");
     openStudioQuickBtn.addEventListener("click", () => {
       state.tab = "studio";
       render();
     });
-    cmdBezel.appendChild(openStudioQuickBtn);
+    cmdMeta.appendChild(openStudioQuickBtn);
+    cmdBezel.appendChild(cmdMeta);
 
     const cmdRight = el(doc, "div", "zao-cmd-rail");
     const saveThreadBtn = el(doc, "button", "zao-btn is-sm", "💾 Save Thread");
@@ -926,7 +966,8 @@
     });
     cmdRight.appendChild(saveThreadBtn);
 
-    const shareThreadBtn = el(doc, "button", "zao-btn is-sm", "🎁 + Share Kit");
+    const shareThreadBtn = el(doc, "button", "zao-btn is-sm zao-btn-with-ico");
+    appendGiftIconLabel(doc, shareThreadBtn, "+ Share Kit");
     shareThreadBtn.setAttribute("title", "Stage privacy-scrubbed synthesis thread (.md) directly into the Colleague Share Kit Cart");
     shareThreadBtn.addEventListener("click", async () => {
       if (!state.messages.length) {
@@ -1159,9 +1200,15 @@
     routeRow.appendChild(prefBtn);
     ctxPanel.appendChild(routeRow);
 
-    // Quick Blueprint Chips
-    const bpBar = el(doc, "div", "zao-bp-bar");
+    // Quick Blueprint Chips (single-row ribbon by default; expandable to all 15)
+    const bpRow = el(doc, "div", "zao-bp-ribbon-row");
+    const bpBar = el(doc, "div", "zao-bp-bar" + (state.expandBlueprints ? " is-expanded" : ""));
     const quick = bps;
+    if (state.activeBlueprint) {
+      const clr = el(doc, "button", "zao-chip is-warn", "Clear " + state.activeBlueprint.cmd + " ×");
+      clr.addEventListener("click", () => activateBlueprint(null));
+      bpBar.appendChild(clr);
+    }
     for (let i = 0; i < quick.length; i++) {
       const bp = quick[i];
       const isOn = state.activeBlueprint && state.activeBlueprint.id === bp.id;
@@ -1170,12 +1217,23 @@
       chip.addEventListener("click", () => activateBlueprint(isOn ? null : bp));
       bpBar.appendChild(chip);
     }
-    if (state.activeBlueprint) {
-      const clr = el(doc, "button", "zao-chip is-warn", "Clear " + state.activeBlueprint.cmd + " ×");
-      clr.addEventListener("click", () => activateBlueprint(null));
-      bpBar.appendChild(clr);
+    bpRow.appendChild(bpBar);
+    if (quick.length > 5) {
+      const expBpBtn = el(
+        doc,
+        "button",
+        "zao-bp-expand-btn" + (state.expandBlueprints ? " is-on" : ""),
+        state.expandBlueprints ? "Collapse ▴" : "All " + quick.length + " ▾"
+      );
+      expBpBtn.setAttribute("type", "button");
+      expBpBtn.setAttribute("title", state.expandBlueprints ? "Collapse blueprint tray to single scrollable ribbon" : "Expand all " + quick.length + " blueprints");
+      expBpBtn.addEventListener("click", () => {
+        state.expandBlueprints = !state.expandBlueprints;
+        render();
+      });
+      bpRow.appendChild(expBpBtn);
     }
-    ctxPanel.appendChild(bpBar);
+    ctxPanel.appendChild(bpRow);
 
     // Blueprint Variable Inputs
     if (state.activeBlueprint && bpCore) {
@@ -1385,7 +1443,8 @@
     expBtn.addEventListener("click", exportStudioPack);
     topActs.appendChild(expBtn);
 
-    const shareBpBtn = el(doc, "button", "zao-btn is-sm", "🎁 + Share Kit");
+    const shareBpBtn = el(doc, "button", "zao-btn is-sm zao-btn-with-ico");
+    appendGiftIconLabel(doc, shareBpBtn, "+ Share Kit");
     shareBpBtn.setAttribute("title", "Stage Blueprint Pack (.json) directly into the Colleague Share Kit Cart");
     shareBpBtn.addEventListener("click", stageStudioPackInShareKit);
     topActs.appendChild(shareBpBtn);
