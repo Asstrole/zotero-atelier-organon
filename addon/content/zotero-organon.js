@@ -2447,6 +2447,20 @@
         if (!_usingMenuManager) {
           registerMenusOnWindow(win);
         }
+        try {
+          const pgz =
+            win?.AporiaPipelineGuideZotero ||
+            (typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null) ||
+            Zotero?.AporiaPipelineGuideZotero;
+          if (pgz && typeof pgz.bindF4DoctorShortcut === "function" && win?.document) {
+            pgz.bindF4DoctorShortcut(win, win.document, {
+              cssUri: (typeof rootURI === "string" ? rootURI : "chrome://atelier-organon/content/") + "content/pipeline-guide-zotero.css",
+              stageId: "l5-ai",
+              sourcePluginId: "zotero-atelier-organon@asstrole",
+              sourcePluginName: "Atelier Organon (Zotero)",
+            });
+          }
+        } catch (_) {}
       },
       async onMainWindowUnload(win) {
         try {

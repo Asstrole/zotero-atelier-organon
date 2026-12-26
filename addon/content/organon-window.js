@@ -73,10 +73,114 @@
     agyUsage: null,
     tagDrafts: new Map(), // msgIdx -> Set of checked tags
     savedNotes: new Set(),
+    savedThreads: [],
+    showThreadsDrawer: false,
+    speakingIdx: -1,
     // Blueprint Studio state
     studioSelectedId: "",
     studioDraft: null,
   };
+
+  function loadSavedThreadsFromPrefs() {
+    const api = getApi();
+    if (!api) return [];
+    try {
+      const raw = String(api.getPref("savedThreadsJson", "[]") || "[]");
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.slice(0, 25) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function persistSavedThreadsToPrefs(list) {
+    const api = getApi();
+    const clean = Array.isArray(list) ? list.slice(0, 25) : [];
+    state.savedThreads = clean;
+    if (api) {
+      try {
+        api.setPref("savedThreadsJson", JSON.stringify(clean));
+      } catch (_) {}
+    }
+  }
+
+  function formatCurrentThreadMarkdown() {
+    const dateISO = new Date().toISOString().slice(0, 10);
+    const title = state.activeBlueprint
+      ? `Atelier Organon — ${state.activeBlueprint.title || state.activeBlueprint.cmd} (${dateISO})`
+      : state.groundedItems[0]?.title
+      ? `Atelier Organon — ${state.groundedItems[0].title.slice(0, 64)} (${dateISO})`
+      : `Atelier Organon Synthesis Thread (${dateISO})`;
+    const lines = [`# ${title}`, ""];
+    if (state.groundedItems.length) {
+      lines.push("## Grounded Zotero Sources", "");
+      for (const it of state.groundedItems) {
+        lines.push(`- ${it.title || it.key || "Zotero Item"}${it.citekey ? ` (\`@${it.citekey}\`)` : ""}`);
+      }
+      lines.push("");
+    }
+    for (const m of state.messages) {
+      const head = m.role === "user" ? "### Researcher Prompt" : `### Organon Synthesis (${[m.providerId, m.model, m.tier].filter(Boolean).join(" · ") || "AI"})`;
+      lines.push(head, "", String(m.content || "").trim(), "");
+    }
+    const rawMd = lines.join("\n");
+    const pgz = typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null;
+    return {
+      title,
+      dateISO,
+      markdown: pgz && typeof pgz.scrubZoteroText === "function" ? pgz.scrubZoteroText(rawMd) : rawMd,
+    };
+  }
+
+  function speakOrganonText(text, turnIdx) {
+    try {
+      const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
+      if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
+        setStatus("Web Speech audio synthesis is unavailable on this system.", true);
+        render();
+        return;
+      }
+      if (state.speakingIdx === turnIdx && synth.speaking) {
+        synth.cancel();
+        state.speakingIdx = -1;
+        render();
+        return;
+      }
+      synth.cancel();
+      const plain = String(text || "")
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/[#*_>`~]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!plain) return;
+      const utt = new SpeechSynthesisUtterance(plain.slice(0, 6000));
+      state.speakingIdx = turnIdx;
+      utt.onend = () => {
+        state.speakingIdx = -1;
+        render();
+      };
+      utt.onerror = () => {
+        state.speakingIdx = -1;
+        render();
+      };
+      synth.speak(utt);
+      render();
+    } catch (_) {}
+  }
+
+  function estimateCurrentContextTokens() {
+    const parts = [
+      state.contextText || "",
+      state.selectionText || "",
+      state.promptText || "",
+      state.activeBlueprint ? state.activeBlueprint.promptLead || "" : "",
+      state.includeObjectives && state.suiteCtx?.objectivesText ? state.suiteCtx.objectivesText : "",
+      state.includePalette && state.suiteCtx?.paletteText ? state.suiteCtx.paletteText : "",
+    ].join("\n");
+    if (oCore && typeof oCore.estimateTokens === "function") return oCore.estimateTokens(parts);
+    return Math.max(0, Math.ceil(parts.length / 4));
+  }
 
   function loadInitialSettings() {
     const api = getApi();
@@ -99,6 +203,7 @@
     state.includePalette = Boolean(api.getPref("context.includePalette", true));
     state.suiteCtx = api.getPassiveSuiteContext();
     state.agyUsage = api.getLastAgyUsage();
+    state.savedThreads = loadSavedThreadsFromPrefs();
   }
 
   function setStatus(msg, isErr) {
@@ -635,6 +740,45 @@
     render();
   }
 
+  async function stageStudioPackInShareKit() {
+    if (!bpCore) return;
+    const z = getZotero();
+    const stageFn = z && z.TaxonomyTriage && z.TaxonomyTriage.api && z.TaxonomyTriage.api.stageAssetsInShareKit;
+    if (typeof stageFn !== "function") {
+      setStatus("Enable Taxonomy Triage to stage Blueprint Packs into the Colleague Share Kit Cart.", true);
+      render();
+      return;
+    }
+    const api = getApi();
+    const custom = api ? api.getCustomBlueprints() : [];
+    const payload = state.studioDraft ? [state.studioDraft] : custom;
+    const pack = bpCore.exportBlueprintPack(payload, { name: "Atelier Organon Zotero Pack" });
+    const rawJson = JSON.stringify(pack, null, 2);
+    const pgz = typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null;
+    const safeJson = pgz && typeof pgz.scrubZoteroText === "function" ? pgz.scrubZoteroText(rawJson) : rawJson;
+    const dateISO = new Date().toISOString().slice(0, 10);
+    const slug = String((state.studioDraft && state.studioDraft.cmd) || "blueprint_pack").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+/, "");
+    try {
+      await stageFn(
+        [
+          {
+            id: `ext_organon_bp_${slug}_${dateISO}`,
+            title: `Organon Blueprint Pack — ${slug}`,
+            fileName: `Organon_Blueprint_${slug}_${dateISO}.json`,
+            ext: ".json",
+            content: safeJson,
+            tags: ["#atelier-organon", "#blueprint-pack"],
+          },
+        ],
+        { parentWin: window, openShareTab: true }
+      );
+      setStatus("Staged Organon Blueprint Pack (.json) into Colleague Share Kit Cart.", false);
+    } catch (e) {
+      setStatus("Share Kit staging failed: " + (e.message || e), true);
+    }
+    render();
+  }
+
   function detectWrongStudioPackBinaryOrExt(fileName, headBytes) {
     const lower = String(fileName || "").trim().toLowerCase();
     if (lower.endsWith(".qdpx")) {
@@ -749,6 +893,140 @@
     const api = getApi();
     const bps = getBlueprintsList();
 
+    // Command Action Bezel (1:1 parity with Obsidian OrganonView .ao-cmd-bezel)
+    const cmdBezel = el(doc, "div", "zao-cmd-bezel");
+    const openStudioQuickBtn = el(doc, "button", "zao-btn is-sm is-accent", "🧩 Blueprint Studio");
+    openStudioQuickBtn.setAttribute("title", "Open Visual Blueprint Studio (build, reorder, and share templates)");
+    openStudioQuickBtn.addEventListener("click", () => {
+      state.tab = "studio";
+      render();
+    });
+    cmdBezel.appendChild(openStudioQuickBtn);
+
+    const cmdRight = el(doc, "div", "zao-cmd-rail");
+    const saveThreadBtn = el(doc, "button", "zao-btn is-sm", "💾 Save Thread");
+    saveThreadBtn.setAttribute("title", "Save current synthesis thread to local history & copy privacy-scrubbed Markdown");
+    saveThreadBtn.addEventListener("click", () => {
+      if (!state.messages.length) {
+        setStatus("Run or load a synthesis thread first before saving.", true);
+        render();
+        return;
+      }
+      const formatted = formatCurrentThreadMarkdown();
+      const nextEntry = {
+        id: "thr-" + Date.now(),
+        title: formatted.title,
+        savedAt: new Date().toISOString().replace("T", " ").slice(0, 16),
+        messages: JSON.parse(JSON.stringify(state.messages)),
+      };
+      persistSavedThreadsToPrefs([nextEntry, ...state.savedThreads]);
+      try { navigator.clipboard.writeText(formatted.markdown); } catch (_) {}
+      setStatus(`Saved thread "${formatted.title}" (${state.savedThreads.length} in history) & copied Markdown.`, false);
+      render();
+    });
+    cmdRight.appendChild(saveThreadBtn);
+
+    const shareThreadBtn = el(doc, "button", "zao-btn is-sm", "🎁 + Share Kit");
+    shareThreadBtn.setAttribute("title", "Stage privacy-scrubbed synthesis thread (.md) directly into the Colleague Share Kit Cart");
+    shareThreadBtn.addEventListener("click", async () => {
+      if (!state.messages.length) {
+        setStatus("Run or load a synthesis thread first before staging into Share Kit.", true);
+        render();
+        return;
+      }
+      const z = getZotero();
+      const stageFn = z && z.TaxonomyTriage && z.TaxonomyTriage.api && z.TaxonomyTriage.api.stageAssetsInShareKit;
+      if (typeof stageFn !== "function") {
+        setStatus("Enable Taxonomy Triage to stage threads into the Colleague Share Kit Cart.", true);
+        render();
+        return;
+      }
+      try {
+        const formatted = formatCurrentThreadMarkdown();
+        const slug = formatted.title.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 48);
+        await stageFn(
+          [
+            {
+              id: `ext_organon_thread_${slug}`,
+              title: formatted.title,
+              fileName: `${slug}.md`,
+              ext: ".md",
+              content: formatted.markdown,
+              tags: ["#atelier-organon", "#synthesis-thread"],
+            },
+          ],
+          { parentWin: window, openShareTab: true }
+        );
+        setStatus("Staged Organon synthesis thread (.md) into Colleague Share Kit Cart.", false);
+      } catch (e) {
+        setStatus("Share Kit staging failed: " + (e.message || e), true);
+      }
+      render();
+    });
+    cmdRight.appendChild(shareThreadBtn);
+
+    const histBtn = el(doc, "button", "zao-btn is-sm" + (state.showThreadsDrawer ? " is-active" : ""), `📂 Threads (${state.savedThreads.length})`);
+    histBtn.setAttribute("title", "Load or manage saved synthesis threads");
+    histBtn.addEventListener("click", () => {
+      state.showThreadsDrawer = !state.showThreadsDrawer;
+      render();
+    });
+    cmdRight.appendChild(histBtn);
+
+    const freshBtn = el(doc, "button", "zao-btn is-sm", "+ New");
+    freshBtn.setAttribute("title", "Start a new blank thread");
+    freshBtn.addEventListener("click", () => {
+      state.messages = [];
+      state.tagDrafts.clear();
+      state.savedNotes.clear();
+      state.promptText = "";
+      setStatus("Started fresh thread.", false);
+      render();
+    });
+    cmdRight.appendChild(freshBtn);
+    cmdBezel.appendChild(cmdRight);
+    root.appendChild(cmdBezel);
+
+    if (state.showThreadsDrawer) {
+      const histBox = el(doc, "div", "zao-panel zao-threads-drawer");
+      const hTop = el(doc, "div", "zao-row");
+      hTop.style.justifyContent = "space-between";
+      hTop.appendChild(el(doc, "strong", "", `Saved Synthesis Threads (${state.savedThreads.length}/25)`));
+      const closeHist = el(doc, "button", "zao-btn is-sm", "Close ×");
+      closeHist.addEventListener("click", () => { state.showThreadsDrawer = false; render(); });
+      hTop.appendChild(closeHist);
+      histBox.appendChild(hTop);
+      if (!state.savedThreads.length) {
+        histBox.appendChild(el(doc, "div", "zao-sub", "No saved threads yet. Click 💾 Save Thread during any session to store it locally."));
+      } else {
+        for (let ti = 0; ti < state.savedThreads.length; ti++) {
+          const th = state.savedThreads[ti];
+          const tr = el(doc, "div", "zao-row zao-thread-row");
+          tr.appendChild(el(doc, "span", "", `${th.title} · ${th.savedAt || ""} (${(th.messages || []).length} turns)`));
+          const tActs = el(doc, "div", "zao-row");
+          const ld = el(doc, "button", "zao-btn is-sm is-primary", "Load");
+          ld.addEventListener("click", () => {
+            state.messages = Array.isArray(th.messages) ? JSON.parse(JSON.stringify(th.messages)) : [];
+            state.showThreadsDrawer = false;
+            state.isDemoMode = false;
+            setStatus(`Loaded saved thread "${th.title}".`, false);
+            render();
+          });
+          tActs.appendChild(ld);
+          const rm = el(doc, "button", "zao-btn is-sm", "Delete");
+          rm.addEventListener("click", () => {
+            const next = state.savedThreads.filter((x) => x.id !== th.id);
+            persistSavedThreadsToPrefs(next);
+            render();
+          });
+          tActs.appendChild(rm);
+          tr.appendChild(tActs);
+          histBox.appendChild(tr);
+        }
+      }
+      root.appendChild(histBox);
+    }
+
     // Context Grounding Strip
     const ctxPanel = el(doc, "div", "zao-panel");
     const ctxRow = el(doc, "div", "zao-row");
@@ -790,6 +1068,13 @@
       selChip.addEventListener("click", () => { state.selectionText = ""; render(); });
       ctxRow.appendChild(selChip);
     }
+    const estTok = estimateCurrentContextTokens();
+    const tokPill = el(doc, "span", "zao-token-pill", `~${estTok.toLocaleString()} tok`);
+    tokPill.setAttribute("title", "Estimated grounded Zotero context + prompt token budget");
+    ctxRow.appendChild(tokPill);
+    const guardPill = el(doc, "span", "zao-guard-pill", "PLAN · Guarded Note Write-Back");
+    guardPill.setAttribute("title", "100% read-only inference until you explicitly click Save as Zotero Note or Apply Checked Tags");
+    ctxRow.appendChild(guardPill);
     ctxPanel.appendChild(ctxRow);
 
     // Routing Bar
@@ -984,6 +1269,10 @@
         head.appendChild(el(doc, "span", "", metaTxt));
         if (msg.role === "assistant" && !msg.isError) {
           const acts = el(doc, "div", "zao-row");
+          const spk = el(doc, "button", "zao-btn is-sm", state.speakingIdx === i ? "⏹ Stop" : "🔊 Speak");
+          spk.setAttribute("title", "Read reply aloud via Studio Audio (Web Speech)");
+          spk.addEventListener("click", () => speakOrganonText(msg.content, i));
+          acts.appendChild(spk);
           const cp = el(doc, "button", "zao-btn is-sm", "📋 Copy Markdown");
           cp.addEventListener("click", () => {
             try { navigator.clipboard.writeText(msg.content); } catch (_) {}
@@ -1099,6 +1388,11 @@
     const expBtn = el(doc, "button", "zao-btn is-sm", "Export Pack");
     expBtn.addEventListener("click", exportStudioPack);
     topActs.appendChild(expBtn);
+
+    const shareBpBtn = el(doc, "button", "zao-btn is-sm", "🎁 + Share Kit");
+    shareBpBtn.setAttribute("title", "Stage Blueprint Pack (.json) directly into the Colleague Share Kit Cart");
+    shareBpBtn.addEventListener("click", stageStudioPackInShareKit);
+    topActs.appendChild(shareBpBtn);
 
     const fileInp = el(doc, "input", "");
     fileInp.setAttribute("type", "file");
@@ -1237,8 +1531,10 @@
         vars.forEach((v) => vr.appendChild(el(doc, "span", "zao-chip is-on", "{{" + v + "}}")));
         right.appendChild(vr);
       }
-      right.appendChild(el(doc, "div", "zao-sub", "Compiled Markdown Preview:"));
-      right.appendChild(el(doc, "div", "zao-preview-box", bpCore.renderBlueprintMarkdownPreview(d, {})));
+      const previewMd = bpCore.renderBlueprintMarkdownPreview(d, {});
+      const bpTok = oCore && typeof oCore.estimateTokens === "function" ? oCore.estimateTokens(previewMd) : Math.ceil(previewMd.length / 4);
+      right.appendChild(el(doc, "div", "zao-sub", `Compiled Markdown Preview (~${bpTok} tok):`));
+      right.appendChild(el(doc, "div", "zao-preview-box", previewMd));
     }
 
     const saveRow = el(doc, "div", "zao-row");

@@ -6,8 +6,12 @@ window.AtelierOrganonPrefs = {
   init() {
     const api = Zotero.AtelierOrganon;
     if (!api) return;
-    if (window.AporiaPipelineGuideZotero && typeof window.AporiaPipelineGuideZotero.enhancePreferenceBrandRow === "function") {
-      window.AporiaPipelineGuideZotero.enhancePreferenceBrandRow(document, {
+    const pgz =
+      window.AporiaPipelineGuideZotero ||
+      (typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null) ||
+      (typeof Zotero !== "undefined" && Zotero ? Zotero.AporiaPipelineGuideZotero : null);
+    if (pgz && typeof pgz.enhancePreferenceBrandRow === "function") {
+      pgz.enhancePreferenceBrandRow(document, {
         rowSelector: ".zao-brand-row",
         textMarkId: "zao-pref-aa-btn",
         sealId: "zao-pref-aa-seal",

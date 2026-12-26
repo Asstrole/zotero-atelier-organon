@@ -116,6 +116,57 @@ html, body {
   color: var(--zao-muted);
 }
 
+.zao-cmd-bezel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--zao-surface);
+  border: 1px solid var(--zao-border);
+  flex-shrink: 0;
+}
+
+.zao-cmd-rail {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.zao-threads-drawer {
+  max-height: 190px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.zao-thread-row {
+  justify-content: space-between;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--zao-card);
+  border: 1px solid var(--zao-border);
+}
+
+.zao-token-pill,
+.zao-guard-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid var(--zao-border);
+  background: var(--zao-card);
+  color: var(--zao-cyan);
+}
+
+.zao-guard-pill {
+  color: var(--zao-ok);
+}
+
 .zao-row {
   display: flex;
   flex-wrap: wrap;
