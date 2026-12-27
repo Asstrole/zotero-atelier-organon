@@ -1947,9 +1947,13 @@
   }
 
   function ensureItemPaneStyle(doc) {
-    if (!doc || doc.getElementById("zao-pane-style")) return;
-    const style = doc.createElementNS(XHTML_NS, "style");
+    if (!doc) return;
+    const existing = doc.getElementById("zao-pane-style");
+    if (existing && (typeof existing.getAttribute === "function" ? existing.getAttribute("data-aa-rev") === "2" : existing._aaRev === "2")) return;
+    const style = existing || doc.createElementNS(XHTML_NS, "style");
     style.id = "zao-pane-style";
+    style._aaRev = "2";
+    if (typeof style.setAttribute === "function") style.setAttribute("data-aa-rev", "2");
     style.textContent = [
       ".zotero-view-item-main { min-width:0; }",
       ".zotero-view-item { min-width:0; overflow-x:hidden; }",
@@ -1980,7 +1984,7 @@
       ".zao-pane-titles { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 0; width:0; overflow:hidden; }",
       ".zao-pane-title { font-size:10.4px; font-weight:800; letter-spacing:0.055em; text-transform:uppercase; color:#c4b5fd; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
       "@media (prefers-color-scheme: light) { .zao-pane-title { color:#6d28d9; } }",
-      ".zao-pane-sub { font-size:10.2px; opacity:0.78; line-height:1.22; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
+      ".zao-pane-sub { font-size:10.2px; opacity:0.78; line-height:1.35; padding-bottom:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
       ".zao-pane-pills { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:5px 6px; border-radius:7px; border:1px solid rgba(167,139,250,0.22); background:rgba(9,14,26,0.56); min-width:0; }",
       "@media (prefers-color-scheme: light) { .zao-pane-pills { border-color:#cbd5e1; background:#f8fafc; } }",
       ".zao-pane-pill { display:inline-flex; align-items:center; gap:4px; padding:1.5px 6.5px; border-radius:5px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9.5px; font-weight:750; font-variant-numeric:tabular-nums; border:1px solid rgba(148,163,184,0.26); background:rgba(15,23,42,0.55); max-width:100%; }",
@@ -2002,7 +2006,7 @@
       ".zao-pane-muted { font-size:10.8px; opacity:0.78; line-height:1.35; overflow-wrap:anywhere; }",
       "@media (prefers-color-scheme: dark) { .zao-pane-pill.is-ok { color:#34d399; } .zao-pane-pill.is-route { color:#c4b5fd; } }",
     ].join("\n");
-    (doc.head || doc.documentElement).appendChild(style);
+    if (!existing) (doc.head || doc.documentElement).appendChild(style);
   }
 
   function formatItemByline(norm) {
@@ -2050,20 +2054,25 @@
             if (!ctx || !ctx.item || ctx.item.deleted || !body.isConnected) return;
             renderOrganonPaneSection(ctx);
           };
-          try {
-            if (typeof winForWatch.MutationObserver === "function") {
-              const mo = new winForWatch.MutationObserver(rerenderOnTheme);
-              mo.observe(targetDoc.documentElement, { attributes: true, attributeFilter: ["data-color-scheme"] });
-              winForWatch.addEventListener("unload", () => { try { mo.disconnect(); } catch (_) {} }, { once: true });
-            }
-            if (typeof winForWatch.matchMedia === "function") {
-              const mq = winForWatch.matchMedia("(prefers-color-scheme: dark)");
-              if (typeof mq.addEventListener === "function") {
-                mq.addEventListener("change", rerenderOnTheme);
-                winForWatch.addEventListener("unload", () => { try { mq.removeEventListener("change", rerenderOnTheme); } catch (_) {} }, { once: true });
+          const pgZotWatch = (typeof AporiaPipelineGuideZotero !== "undefined" && AporiaPipelineGuideZotero) || Zotero.AporiaPipelineGuideZotero || null;
+          if (pgZotWatch && typeof pgZotWatch.bindZoteroThemeWatcher === "function") {
+            pgZotWatch.bindZoteroThemeWatcher(targetDoc, rerenderOnTheme, body);
+          } else {
+            try {
+              if (typeof winForWatch.MutationObserver === "function") {
+                const mo = new winForWatch.MutationObserver(rerenderOnTheme);
+                mo.observe(targetDoc.documentElement, { attributes: true, attributeFilter: ["data-color-scheme"] });
+                winForWatch.addEventListener("unload", () => { try { mo.disconnect(); } catch (_) {} }, { once: true });
               }
-            }
-          } catch (_) {}
+              if (typeof winForWatch.matchMedia === "function") {
+                const mq = winForWatch.matchMedia("(prefers-color-scheme: dark)");
+                if (typeof mq.addEventListener === "function") {
+                  mq.addEventListener("change", rerenderOnTheme);
+                  winForWatch.addEventListener("unload", () => { try { mq.removeEventListener("change", rerenderOnTheme); } catch (_) {} }, { once: true });
+                }
+              }
+            } catch (_) {}
+          }
         }
         const host = body.querySelector("#zao-pane-content") || body;
         while (host.firstChild) host.removeChild(host.firstChild);
@@ -2092,11 +2101,9 @@
           return el;
         };
         const win = targetDoc.defaultView || Zotero.getMainWindow();
-        const zColorPref = Zotero.Prefs && typeof Zotero.Prefs.get === "function" ? Zotero.Prefs.get("colorScheme") : null;
-        const isDark = zColorPref === 1 || zColorPref === "1" || zColorPref === "light"
-          ? false
-          : zColorPref === 2 || zColorPref === "2" || zColorPref === "dark"
-          ? true
+        const pgZot = (typeof AporiaPipelineGuideZotero !== "undefined" && AporiaPipelineGuideZotero) || Zotero.AporiaPipelineGuideZotero || null;
+        const isDark = pgZot && typeof pgZot.detectTheme === "function"
+          ? pgZot.detectTheme(targetDoc) === "dark"
           : Boolean(
               targetDoc.documentElement?.getAttribute("data-color-scheme") === "dark" ||
               win?.matchMedia?.("(prefers-color-scheme: dark)")?.matches
