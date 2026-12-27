@@ -2018,6 +2018,7 @@
 
   function registerItemPaneSection() {
     if (!Zotero.ItemPaneManager || typeof Zotero.ItemPaneManager.registerSection !== "function") return;
+    try { ((typeof AporiaPipelineGuideZotero !== "undefined" && AporiaPipelineGuideZotero) || Zotero.AporiaPipelineGuideZotero)?.seedCalmItemPaneDefault?.(Zotero, addonID || PLUGIN_ID, PANE_SECTION_ID, false); } catch (_) {}
     _paneRegisteredID = Zotero.ItemPaneManager.registerSection({
       paneID: PANE_SECTION_ID,
       pluginID: addonID || PLUGIN_ID,
@@ -2504,6 +2505,7 @@
         }
         registerItemPaneSection();
         registerWithSuiteRegistry();
+        try { ((typeof AporiaPipelineGuideZotero !== "undefined" && AporiaPipelineGuideZotero) || Zotero.AporiaPipelineGuideZotero)?.registerAporiaLocalBridgeOwner?.(Zotero, { ownerId: addonID || PLUGIN_ID, addonVersion: typeof addonVersion !== "undefined" ? addonVersion : "1.1.0" }); } catch (_) {}
       },
       async onMainWindowLoad(win) {
         win?.MozXULElement?.insertFTLIfNeeded?.("atelier-organon.ftl");
@@ -2576,6 +2578,7 @@
           try { Zotero.PreferencePanes.unregister(_prefPaneID); } catch (_) {}
           _prefPaneID = null;
         }
+        try { ((typeof AporiaPipelineGuideZotero !== "undefined" && AporiaPipelineGuideZotero) || Zotero.AporiaPipelineGuideZotero)?.unregisterAporiaLocalBridgeOwner?.(Zotero, addonID || PLUGIN_ID); } catch (_) {}
         if (Zotero.ResearcherSuiteRegistry && typeof Zotero.ResearcherSuiteRegistry.unregisterPlugin === "function") {
           try { Zotero.ResearcherSuiteRegistry.unregisterPlugin(PLUGIN_ID); } catch (_) {}
         }

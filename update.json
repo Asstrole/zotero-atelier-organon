@@ -5,7 +5,7 @@
         {
           "version": "1.1.0",
           "update_link": "https://github.com/Asstrole/zotero-atelier-organon/releases/download/v1.1.0/zotero-atelier-organon.xpi",
-          "update_hash": "sha512:bcb08af1afa4136727acda5f44877f32debe1d4407506153e3679b6119afa8357ac003559e01cb687a2faa128bb914f5c0772d8abdacca4619125b291bd23e03",
+          "update_hash": "sha512:7553c6887afe97cc84328d5e37ec1e14a8191e398802ca7dd6083b1eb4e60bb0a631372ad9de3383c531fb69972652e82b27ce4bd7dce701d71be5dd4760e799",
           "applications": {
             "zotero": {
               "strict_min_version": "6.999",

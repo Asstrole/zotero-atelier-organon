@@ -1851,7 +1851,7 @@
     "Pipeline Layers: L0 Library (Zotero Desk / Library Sentinel) -> L1 Coding (Taxonomy Note-Taker) -> L1.5 CAQDAS (Qualitative Studio) -> L2 Triage (Taxonomy Triage & Command Center + Research Radar + Handyman's Workbench) -> L3 Synthesis (Taxonomy Constellation) -> L3.5 Manuscript (Evidence Loom) -> L4 Audit (Citation Provenance) -> L5 Workbench & Ops (Atelier Organon, Vault Fleet Sync, Aporia Atelier MCP).",
     "### Top Root Causes & Exact Fixes:",
     "1. Zotero Local API Offline (localhost:23119 or custom localPort): Zotero Desktop must be running with Settings -> Advanced -> 'Allow other applications on this computer to communicate with Zotero' (extensions.zotero.httpServer.localAPI.enabled = true). On Zotero, Handyman can enable it in 1 click. Verify Zotero Desk Sync Settings port matches Zotero.",
-    "2. /aporia-atelier/sync-write Write Bridge Unregistered: Requires Zotero Taxonomy Triage v1.32.0+ installed and Zotero Desktop restarted once after install. Read-only Group Libraries intentionally return HTTP 403; use Web API v3 fallback or Personal Library.",
+    "2. /aporia-atelier/sync-write Write Bridge Unregistered: Install any Aporia Atelier Zotero add-on (e.g. Library Sentinel L0, Note-Taker L1, or Taxonomy Triage L2) and restart Zotero Desktop once after install. Read-only Group Libraries intentionally return HTTP 403; use Web API v3 fallback or Personal Library.",
     "3. Pending 2-Way Sync Queue / Sync Zones: Queued PDF highlights, notes, and suite assets flush via Zotero Desk's Sync pill or Handyman -> 'Flush & Sync Now'. Literature Notes protect user prose outside <!-- TNT_SYNC_START/END --> or <!-- ZOTERO_DESK_SYNC_START/END --> (and Zotero <div data-tnt-sync-zone='1'>). Never delete closing markers; Handyman flags unbalanced markers.",
     "4. Passive ZotLit / ZotFlow Migration: Use Zotero Desk -> Migration tab -> Step 1 Read-Only Scan -> Step 2 Import Settings -> Step 3 Wrap Legacy Notes Non-Destructively. Supports hex-color [!zotflow-highlight-#...] callouts, preserves ^BLOCKID anchors & ## Annotations headings, and reads disabled plugin data.json from disk.",
     "5. PDF Highlighting & Deep Links: Shift+Click a zotero://open-pdf link bypasses Zotero Desk and opens Zotero Desktop natively. Dark mode PDF inversion toggles inside Zotero Desk PDF Reader settings.",
@@ -2193,14 +2193,14 @@
 
       if (ls.zoteroLocalOnline === true && ls.writeBridgeOnline === false) {
         findings.push("Local Write Bridge (`/aporia-atelier/sync-write`) is not active in Zotero.");
-        recommendations.push("Ensure Zotero Taxonomy Triage v1.32.0+ is installed and restart Zotero Desktop once to register `/aporia-atelier/sync-write`.");
+        recommendations.push("Ensure at least one Aporia Atelier Zotero add-on (Library Sentinel, Note-Taker, Taxonomy Triage, etc.) is installed and restart Zotero Desktop once to register `/aporia-atelier/sync-write`.");
         if (snapshot.platform === "zotero") {
           pushAct("open-command-center", "Open Command Center", { pluginId: "zotero-taxonomy-triage@asstrole", reason: "Inspect Write Bridge health" });
         } else {
           pushAct("open-sync-settings", "Open Sync Settings", { pluginId: "taxonomy-zotero-sync", reason: "Inspect Write Bridge health" });
         }
         if (asksZotero && !directAnswer) {
-          directAnswer = `Zotero Local API (:${ls.localPort}) is reachable (read-only), but the Local 2-Way Write Bridge (\`/aporia-atelier/sync-write\`) is not active. Restart Zotero Desktop once with Zotero Taxonomy Triage installed.`;
+          directAnswer = `Zotero Local API (:${ls.localPort}) is reachable (read-only), but the Local 2-Way Write Bridge (\`/aporia-atelier/sync-write\`) is not active. Restart Zotero Desktop once with any Aporia Atelier Zotero add-on installed.`;
         }
       }
 
