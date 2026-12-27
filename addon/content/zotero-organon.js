@@ -1946,14 +1946,46 @@
     Zotero.Reader.registerEventListener("createViewContextMenu", _readerMenuHandler, addonID || PLUGIN_ID);
   }
 
+  const _paneOrganonState = {
+    itemID: null,
+    isDemo: false,
+    busy: false,
+    runToken: 0,
+    prompt: "",
+    blueprintCmd: "",
+    replyText: "",
+    planText: "",
+    providerId: "",
+    model: "",
+    metaLabel: "",
+    isError: false,
+  };
+
+  function copyPlainTextZao(text) {
+    const val = String(text || "");
+    if (!val) return false;
+    try {
+      if (Zotero.Utilities?.Internal?.copyTextToClipboard) {
+        Zotero.Utilities.Internal.copyTextToClipboard(val);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const ch = Components.classes["@mozilla.org/widget/clipboardhelper;1"].getService(Components.interfaces.nsIClipboardHelper);
+      ch.copyString(val);
+      return true;
+    } catch (_) {}
+    return false;
+  }
+
   function ensureItemPaneStyle(doc) {
     if (!doc) return;
     const existing = doc.getElementById("zao-pane-style");
-    if (existing && (typeof existing.getAttribute === "function" ? existing.getAttribute("data-aa-rev") === "2" : existing._aaRev === "2")) return;
+    if (existing && (typeof existing.getAttribute === "function" ? existing.getAttribute("data-aa-rev") === "3" : existing._aaRev === "3")) return;
     const style = existing || doc.createElementNS(XHTML_NS, "style");
     style.id = "zao-pane-style";
-    style._aaRev = "2";
-    if (typeof style.setAttribute === "function") style.setAttribute("data-aa-rev", "2");
+    style._aaRev = "3";
+    if (typeof style.setAttribute === "function") style.setAttribute("data-aa-rev", "3");
     style.textContent = [
       ".zotero-view-item-main { min-width:0; }",
       ".zotero-view-item { min-width:0; overflow-x:hidden; }",
@@ -2003,6 +2035,29 @@
       ".zao-pane-input { flex:1 1 auto; width:auto; min-width:0; padding:4px 7px; border-radius:5px; border:1px solid rgba(148,163,184,0.28); background:rgba(15,23,42,0.65); color:inherit; font-size:11px; box-sizing:border-box; }",
       "@media (prefers-color-scheme: light) { .zao-pane-input { background:#ffffff; border-color:#cbd5e1; } }",
       ".zao-pane-ask .zao-pane-btn { width:auto; flex:0 0 auto; padding:4px 10px; border-color:rgba(167,139,250,0.48); background:rgba(139,92,246,0.18); }",
+      ".zao-pane-route-bar { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:4px 5.5px; border-radius:7px; border:1px solid rgba(167,139,250,0.24); background:rgba(9,14,26,0.56); min-width:0; }",
+      "@media (prefers-color-scheme: light) { .zao-pane-route-bar { border-color:#cbd5e1; background:#f8fafc; } }",
+      ".zao-pane-tier-sel { appearance:auto; height:21px; padding:1px 4px; border-radius:5px; border:1px solid rgba(167,139,250,0.45); background:rgba(15,23,42,0.75); color:#e9d5ff; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9.3px; font-weight:750; flex:0 0 auto; max-width:110px; cursor:pointer; }",
+      "@media (prefers-color-scheme: light) { .zao-pane-tier-sel { background:#ffffff; border-color:#cbd5e1; color:#5b21b6; } }",
+      ":root[data-color-scheme=\"light\"] .zao-pane-tier-sel { background:#ffffff; border-color:#cbd5e1; color:#5b21a8; }",
+      ".zao-pane-prov-btn { appearance:none; margin:0; padding:1.5px 6px; border-radius:5px; border:1px solid rgba(148,163,184,0.3); background:rgba(15,23,42,0.55); color:inherit; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9.2px; font-weight:700; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }",
+      "@media (prefers-color-scheme: light) { .zao-pane-prov-btn { background:#ffffff; border-color:#cbd5e1; } }",
+      ".zao-pane-prov-btn:hover { border-color:#c084fc; }",
+      ".zao-pane-btn.is-demo-on { border-color:rgba(52,211,153,0.62); background:rgba(16,185,129,0.2); color:#6ee7b7; }",
+      "@media (prefers-color-scheme: light) { .zao-pane-btn.is-demo-on { color:#047857; background:rgba(16,185,129,0.14); } }",
+      ".zao-pane-drawer { display:flex; flex-direction:column; gap:5px; padding:6px 7px; border-radius:7.5px; border:1px solid rgba(167,139,250,0.36); border-left:2.5px solid #c084fc; background:rgba(9,14,26,0.68); min-width:0; }",
+      "@media (prefers-color-scheme: light) { .zao-pane-drawer { background:#f8fafc; border-color:#cbd5e1; border-left-color:#7e22ce; } }",
+      ".zao-pane-drawer.is-err { border-color:rgba(248,113,113,0.5); border-left-color:#ef4444; }",
+      ".zao-pane-drawer-head { display:flex; align-items:center; justify-content:space-between; gap:5px; min-width:0; }",
+      ".zao-pane-drawer-meta { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:8.9px; font-weight:750; color:#c4b5fd; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }",
+      "@media (prefers-color-scheme: light) { .zao-pane-drawer-meta { color:#6d28d9; } }",
+      ".zao-pane-drawer-plan { padding:4px 6px; border-radius:5px; border:1px solid rgba(167,139,250,0.24); background:rgba(139,92,246,0.09); font-size:9.8px; line-height:1.35; }",
+      ".zao-pane-drawer-plan summary { cursor:pointer; font-weight:700; }",
+      ".zao-pane-drawer-body { max-height:210px; overflow-y:auto; font-size:10.5px; line-height:1.42; white-space:pre-wrap; overflow-wrap:anywhere; padding:2px 1px; }",
+      ".zao-pane-drawer-foot { display:flex; flex-wrap:wrap; align-items:center; gap:3.5px; padding-top:3px; border-top:1px solid rgba(148,163,184,0.18); }",
+      ".zao-pane-mini-btn { appearance:none; box-sizing:border-box; margin:0; padding:2px 6px; border-radius:4.5px; border:1px solid rgba(148,163,184,0.3); background:rgba(15,23,42,0.65); color:inherit; font-size:9.4px; font-weight:650; cursor:pointer; white-space:nowrap; }",
+      "@media (prefers-color-scheme: light) { .zao-pane-mini-btn { background:#ffffff; border-color:#cbd5e1; } }",
+      ".zao-pane-mini-btn:hover { border-color:#c084fc; background:rgba(139,92,246,0.16); }",
       ".zao-pane-muted { font-size:10.8px; opacity:0.78; line-height:1.35; overflow-wrap:anywhere; }",
       "@media (prefers-color-scheme: dark) { .zao-pane-pill.is-ok { color:#34d399; } .zao-pane-pill.is-route { color:#c4b5fd; } }",
     ].join("\n");
@@ -2086,10 +2141,28 @@
           host.appendChild(mk("div", "zao-pane-muted", "Select a scholarly item to ground Atelier Organon queries, blueprints, and page-linked synthesis."));
           return;
         }
+        if (_paneOrganonState.itemID !== item.id && !_paneOrganonState.busy) {
+          _paneOrganonState.itemID = item.id;
+          _paneOrganonState.replyText = "";
+          _paneOrganonState.planText = "";
+          _paneOrganonState.metaLabel = "";
+          _paneOrganonState.isError = false;
+        }
         const norm = normalizeZoteroItem(item, Zotero);
         const settings = getRoutingSettings();
+        const suiteCtx = getPassiveSuiteContext();
         const provShort = oCore ? oCore.getProviderPreset(settings.defaultProvider).shortLabel : settings.defaultProvider;
-        const routeLabel = (settings.twoPhaseOrchestrate ? "2-Phase" : (settings.tierMode === "auto" ? "Auto" : settings.tierMode)) + " · " + provShort;
+        const approxBaseChars =
+          String(norm.title || "").length +
+          String(norm.abstractNote || "").length +
+          (norm.hasPdf ? 14000 : 0) +
+          (Number(norm.annotationCount || 0) * 220) +
+          (Number(norm.noteCount || 0) * 600) +
+          String(suiteCtx.objectivesText || "").length;
+        const approxTokens = oCore && typeof oCore.estimateTokens === "function"
+          ? oCore.estimateTokens("x".repeat(Math.min(48000, approxBaseChars)))
+          : Math.max(80, Math.round(Math.min(48000, approxBaseChars) / 4));
+        const tokDisplay = approxTokens >= 1000 ? `~${(approxTokens / 1000).toFixed(1)}k tok` : `~${approxTokens} tok`;
 
         const wrap = mk("div", "zao-pane");
 
@@ -2322,64 +2395,342 @@
         }
         wrap.appendChild(head);
 
-        // Status pills
+        // Interactive Route & Grounded Context Strip (1:1 parity with Obsidian OrganonView)
+        const routeBar = mk("div", "zao-pane-route-bar");
+        const tierSel = mk("select", "zao-pane-tier-sel");
+        tierSel.setAttribute("aria-label", "Select Atelier Organon model routing tier");
+        tierSel.setAttribute("title", "Switch routing tier inline (Auto / Fast / Frontier / Active / 2-Phase)");
+        const curRouteMode = settings.twoPhaseOrchestrate ? "2-phase" : (settings.tierMode || "auto");
+        for (const [val, lbl] of [
+          ["auto", "⚡ Auto Tier"],
+          ["fast", "🏃 Fast Tier"],
+          ["frontier", "🧠 Frontier"],
+          ["active", "🎯 Active"],
+          ["2-phase", "🔀 2-Phase"],
+        ]) {
+          const opt = mk("option", "", lbl);
+          opt.value = val;
+          if (curRouteMode === val) opt.selected = true;
+          tierSel.appendChild(opt);
+        }
+        tierSel.addEventListener("change", () => {
+          const v = String(tierSel.value || "auto");
+          if (v === "2-phase") {
+            setPref("twoPhaseOrchestrate", true);
+          } else {
+            setPref("twoPhaseOrchestrate", false);
+            setPref("tierMode", v);
+          }
+          renderOrganonPaneSection({ doc: targetDoc, body, item });
+        });
+        routeBar.appendChild(tierSel);
+
+        const provBtn = mk("button", "zao-pane-prov-btn", _paneOrganonState.isDemo ? "🧪 Offline Demo ($0.00)" : `${provShort} · ${settings.defaultModel}`);
+        provBtn.setAttribute("type", "button");
+        provBtn.setAttribute("title", "Click to configure provider, model, or CLI agent in Atelier Organon Workbench");
+        provBtn.addEventListener("click", () => openWindow({ tab: "workbench", itemIDs: [item.id] }));
+        routeBar.appendChild(provBtn);
+        wrap.appendChild(routeBar);
+
+        // Grounding Context Telemetry Pills
         const pills = mk("div", "zao-pane-pills");
         pills.appendChild(mk("span", "zao-pane-pill " + (norm.hasPdf ? "is-ok" : "is-miss"), norm.hasPdf ? "PDF" : "No PDF"));
-        pills.appendChild(mk("span", "zao-pane-pill " + (norm.annotationCount ? "is-ok" : "is-miss"), norm.annotationCount + " Highlight" + (norm.annotationCount === 1 ? "" : "s")));
+        pills.appendChild(mk("span", "zao-pane-pill " + (norm.annotationCount ? "is-ok" : "is-miss"), norm.annotationCount + " HL"));
         pills.appendChild(mk("span", "zao-pane-pill " + (norm.noteCount ? "is-ok" : "is-miss"), norm.noteCount + " Note" + (norm.noteCount === 1 ? "" : "s")));
-        pills.appendChild(mk("span", "zao-pane-pill is-route", routeLabel));
+        if (suiteCtx.objectiveCount > 0) {
+          pills.appendChild(mk("span", "zao-pane-pill is-ok", suiteCtx.objectiveCount + " Obj"));
+        }
+        pills.appendChild(mk("span", "zao-pane-pill is-route", tokDisplay));
         wrap.appendChild(pills);
 
-        // Quick Blueprint buttons
+        const runInlineOrganon = async ({ promptText, blueprintCmd = "" }) => {
+          const token = ++_paneOrganonState.runToken;
+          _paneOrganonState.itemID = item.id;
+          _paneOrganonState.busy = true;
+          _paneOrganonState.isError = false;
+          _paneOrganonState.blueprintCmd = blueprintCmd;
+          _paneOrganonState.prompt = promptText;
+          renderOrganonPaneSection({ doc: targetDoc, body, item });
+          try {
+            let finalPrompt = String(promptText || "").trim();
+            let bpObj = null;
+            if (blueprintCmd) {
+              const allBps = getAllBlueprints();
+              bpObj = allBps.find((b) => b && (b.slashCommand === blueprintCmd || b.id === blueprintCmd)) || null;
+              if (bpObj && bpObj.promptLead) {
+                finalPrompt = bpObj.promptLead + (finalPrompt ? "\n\n" + finalPrompt : "");
+              } else if (!finalPrompt) {
+                finalPrompt = `Run ${blueprintCmd} grounded on "${norm.title || item.key}".`;
+              }
+            }
+            const curSettings = getRoutingSettings();
+            const resolvedPreview = resolveTarget({
+              tier: curSettings.tierMode,
+              blueprint: bpObj,
+              activeProvider: curSettings.defaultProvider,
+              activeModel: curSettings.defaultModel,
+              prompt: finalPrompt,
+              hasZoteroContext: true,
+              objectiveCount: suiteCtx.objectiveCount || 0,
+            });
+            const preset = oCore ? oCore.getProviderPreset(resolvedPreview.providerId) : null;
+            const keyInfo = preset && preset.kind === "http" ? getApiKeyInfo(resolvedPreview.providerId) : { apiKey: "cli" };
+            const needsCloudKey = Boolean(
+              preset &&
+                preset.kind === "http" &&
+                !["ollama", "lmstudio", "custom"].includes(resolvedPreview.providerId) &&
+                !keyInfo.apiKey
+            );
+
+            const autoSwitchedToDemo = Boolean(!_paneOrganonState.isDemo && needsCloudKey);
+            if (_paneOrganonState.isDemo || needsCloudKey) {
+              if (autoSwitchedToDemo) {
+                _paneOrganonState.isDemo = true;
+              }
+              const demoRes = oCore && typeof oCore.buildDemoInteractiveReply === "function"
+                ? oCore.buildDemoInteractiveReply(finalPrompt || blueprintCmd || norm.title)
+                : {
+                    providerId: "demo",
+                    model: "offline-demo",
+                    content: `### Offline Demo Synthesis ($0.00)\n\nGrounded preview for **${norm.title || item.key}**. Configure an API key or local CLI/Ollama model in Atelier Organon Settings to run live queries.`,
+                  };
+              if (_paneOrganonState.runToken !== token) return;
+              const ckAnchor = norm.citekey ? `@${norm.citekey}` : (norm.year ? `${(norm.creators || "Source").split(",")[0]} ${norm.year}` : item.key);
+              const groundedHeader = `> **Grounded Item:** *${norm.title || item.key}* (\`${ckAnchor}\`)${autoSwitchedToDemo ? " · *Auto-switched to $0.00 Offline Demo (no API key configured for " + resolvedPreview.providerId + ")*" : ""}\n\n`;
+              _paneOrganonState.busy = false;
+              _paneOrganonState.replyText = groundedHeader + String(demoRes.content || "");
+              _paneOrganonState.planText = String(demoRes.planText || "");
+              _paneOrganonState.providerId = "offline-demo";
+              _paneOrganonState.model = "$0.00";
+              _paneOrganonState.metaLabel = "🧪 Offline Demo · $0.00";
+              renderOrganonPaneSection({ doc: targetDoc, body, item });
+              return;
+            }
+
+            const grounded = await extractItemGrounding([item]);
+            if (_paneOrganonState.runToken !== token) return;
+            const res = await runQuery({
+              prompt: finalPrompt,
+              blueprint: bpObj,
+              zoteroContextText: grounded.contextText,
+              suiteContext: {
+                objectives: suiteCtx.objectivesText,
+                palette: suiteCtx.paletteText,
+                objectiveCount: suiteCtx.objectiveCount,
+              },
+            });
+            if (_paneOrganonState.runToken !== token) return;
+            _paneOrganonState.busy = false;
+            if (!res || !res.ok) {
+              _paneOrganonState.isError = true;
+              _paneOrganonState.replyText = String((res && res.error) || "Query failed. Check provider credentials or click 🧪 Demo ($0.00).");
+              _paneOrganonState.planText = "";
+              _paneOrganonState.metaLabel = "Error";
+            } else {
+              const pShort = oCore ? oCore.getProviderPreset(res.providerId).shortLabel : res.providerId;
+              _paneOrganonState.replyText = String(res.text || "");
+              _paneOrganonState.planText = String(res.planText || "");
+              _paneOrganonState.providerId = res.providerId || "";
+              _paneOrganonState.model = res.model || "";
+              _paneOrganonState.metaLabel = `${pShort} · ${res.model || ""} (${Math.max(0.1, ((res.elapsedMs || 0) / 1000)).toFixed(1)}s)`;
+            }
+            renderOrganonPaneSection({ doc: targetDoc, body, item });
+          } catch (err) {
+            if (_paneOrganonState.runToken !== token) return;
+            _paneOrganonState.busy = false;
+            _paneOrganonState.isError = true;
+            _paneOrganonState.replyText = String((err && err.message) || err);
+            _paneOrganonState.metaLabel = "Blocked / Error";
+            renderOrganonPaneSection({ doc: targetDoc, body, item });
+          }
+        };
+
+        // Quick Blueprint & Demo buttons (click runs inline in sidebar; Shift+Click opens full Workbench)
         const acts = mk("div", "zao-pane-acts");
         const quickBps = [
-          ["📖 Explain", "/explain-paper"],
-          ["🔬 Methods", "/extract-methods"],
-          ["📚 Annot. Bib", "/draft-annotated-bib"],
-          ["🏷️ Tags", "/suggest-tags"],
+          ["📖 Explain", "/explain-paper", "Explain core thesis, contributions & limitations inline (Shift+Click for full Workbench)"],
+          ["🔬 Methods", "/extract-methods", "Extract research design, sample & analytic methods inline (Shift+Click for full Workbench)"],
+          ["📚 Annot. Bib", "/draft-annotated-bib", "Draft APA 7 / scholarly annotated bibliography entry inline (Shift+Click for full Workbench)"],
+          ["🏷️ Tags", "/suggest-tags", "Suggest 9-slot & Zotero tags inline (Shift+Click for full Workbench)"],
         ];
         for (let i = 0; i < quickBps.length; i++) {
-          const [lbl, cmd] = quickBps[i];
+          const [lbl, cmd, tip] = quickBps[i];
           const b = mk("button", "zao-pane-btn", lbl);
           b.setAttribute("type", "button");
-          b.addEventListener("click", () => openWindow({ tab: "workbench", itemIDs: [item.id], blueprintCmd: cmd, autoRun: true }));
+          b.setAttribute("title", tip);
+          b.addEventListener("click", (ev) => {
+            if (ev && ev.shiftKey) {
+              openWindow({ tab: "workbench", itemIDs: [item.id], blueprintCmd: cmd, autoRun: true });
+              return;
+            }
+            void runInlineOrganon({ promptText: "", blueprintCmd: cmd });
+          });
           acts.appendChild(b);
         }
-        const bpBtn = mk("button", "zao-pane-btn", "🧪 Blueprints");
-        bpBtn.setAttribute("type", "button");
-        bpBtn.setAttribute("title", "Open Visual Blueprint Studio grounded on this item");
-        bpBtn.addEventListener("click", () => openWindow({ tab: "studio", itemIDs: [item.id] }));
-        acts.appendChild(bpBtn);
+        const demoBtn = mk("button", "zao-pane-btn" + (_paneOrganonState.isDemo ? " is-demo-on" : ""), _paneOrganonState.isDemo ? "Exit Demo" : "🧪 Demo ($0.00)");
+        demoBtn.setAttribute("type", "button");
+        demoBtn.setAttribute(
+          "title",
+          _paneOrganonState.isDemo
+            ? "Exit $0.00 Offline Demo mode and return to your configured provider"
+            : "Preview grounded synthesis inline at $0.00 cost (zero API key or network traffic)"
+        );
+        demoBtn.addEventListener("click", () => {
+          if (_paneOrganonState.isDemo) {
+            _paneOrganonState.isDemo = false;
+            _paneOrganonState.replyText = "";
+            _paneOrganonState.planText = "";
+            renderOrganonPaneSection({ doc: targetDoc, body, item });
+          } else {
+            _paneOrganonState.isDemo = true;
+            void runInlineOrganon({
+              promptText: "Compare Fast vs. Frontier synthesis and highlight key methodological rigor takeaways",
+              blueprintCmd: "",
+            });
+          }
+        });
+        acts.appendChild(demoBtn);
+
         const wbBtn = mk("button", "zao-pane-btn", "↗ Workbench");
         wbBtn.setAttribute("type", "button");
+        wbBtn.setAttribute("title", "Open full Multi-Model AI Workbench & Visual Blueprint Studio window");
         wbBtn.addEventListener("click", () => openWindow({ tab: "workbench", itemIDs: [item.id] }));
         acts.appendChild(wbBtn);
         wrap.appendChild(acts);
 
-        // Inline quick-question launcher
+        // Inline quick-question composer (runs directly inside sidebar; Shift+Enter opens full Workbench)
         const askRow = mk("div", "zao-pane-ask");
         const inp = mk("input", "zao-pane-input");
         inp.setAttribute("type", "text");
         inp.setAttribute("size", "1");
-        inp.setAttribute("placeholder", "Ask about this paper…");
-        const go = mk("button", "zao-pane-btn", "Ask");
+        inp.setAttribute("placeholder", _paneOrganonState.isDemo ? "Ask in $0.00 Offline Demo…" : "Ask about this paper…");
+        const go = mk("button", "zao-pane-btn", _paneOrganonState.busy ? "Stop" : "Ask");
         go.setAttribute("type", "button");
-        const launchAsk = () => {
+        const launchAsk = (openFull = false) => {
+          if (_paneOrganonState.busy) {
+            _paneOrganonState.runToken++;
+            _paneOrganonState.busy = false;
+            renderOrganonPaneSection({ doc: targetDoc, body, item });
+            return;
+          }
           const q = String(inp.value || "").trim();
           if (!q) {
-            openWindow({ tab: "workbench", itemIDs: [item.id] });
+            if (openFull) openWindow({ tab: "workbench", itemIDs: [item.id] });
+            else void runInlineOrganon({ promptText: "Summarize the central thesis, methods, and scholarly implications of this item.", blueprintCmd: "" });
             return;
           }
           inp.value = "";
-          openWindow({ tab: "workbench", itemIDs: [item.id], prompt: q, autoRun: true });
+          if (openFull) {
+            openWindow({ tab: "workbench", itemIDs: [item.id], prompt: q, autoRun: true });
+            return;
+          }
+          void runInlineOrganon({ promptText: q, blueprintCmd: "" });
         };
         inp.addEventListener("keydown", (ev) => {
-          if (ev.key === "Enter") launchAsk();
+          if (ev.key === "Enter") launchAsk(Boolean(ev.shiftKey));
         });
-        go.addEventListener("click", launchAsk);
+        go.addEventListener("click", (ev) => launchAsk(Boolean(ev && ev.shiftKey)));
         askRow.appendChild(inp);
         askRow.appendChild(go);
         wrap.appendChild(askRow);
+
+        // Inline Response & Child-Note Drawer (1:1 parity with Obsidian Organon sidebar)
+        if (_paneOrganonState.busy || _paneOrganonState.replyText) {
+          const drawer = mk("div", "zao-pane-drawer" + (_paneOrganonState.isError ? " is-err" : ""));
+          const dHead = mk("div", "zao-pane-drawer-head");
+          dHead.appendChild(
+            mk(
+              "span",
+              "zao-pane-drawer-meta",
+              _paneOrganonState.busy
+                ? "⚡ Grounding & synthesizing…"
+                : (_paneOrganonState.metaLabel || "Atelier Organon")
+            )
+          );
+          const clearBtn = mk("button", "zao-pane-mini-btn", _paneOrganonState.busy ? "Cancel" : "×");
+          clearBtn.setAttribute("type", "button");
+          clearBtn.setAttribute("title", _paneOrganonState.busy ? "Cancel in-flight request" : "Clear inline response");
+          clearBtn.addEventListener("click", () => {
+            _paneOrganonState.runToken++;
+            _paneOrganonState.busy = false;
+            _paneOrganonState.replyText = "";
+            _paneOrganonState.planText = "";
+            _paneOrganonState.isError = false;
+            renderOrganonPaneSection({ doc: targetDoc, body, item });
+          });
+          dHead.appendChild(clearBtn);
+          drawer.appendChild(dHead);
+
+          if (!_paneOrganonState.busy && _paneOrganonState.planText) {
+            const planDet = mk("details", "zao-pane-drawer-plan");
+            planDet.appendChild(mk("summary", "", "Phase 1 · Architect Plan"));
+            planDet.appendChild(mk("div", "", _paneOrganonState.planText));
+            drawer.appendChild(planDet);
+          }
+
+          if (!_paneOrganonState.busy && _paneOrganonState.replyText) {
+            drawer.appendChild(mk("div", "zao-pane-drawer-body", _paneOrganonState.replyText));
+
+            const foot = mk("div", "zao-pane-drawer-foot");
+            const cpBtn = mk("button", "zao-pane-mini-btn", "📋 Copy");
+            cpBtn.setAttribute("type", "button");
+            cpBtn.addEventListener("click", () => {
+              if (copyPlainTextZao(_paneOrganonState.replyText)) cpBtn.textContent = "✓ Copied";
+            });
+            foot.appendChild(cpBtn);
+
+            if (!_paneOrganonState.isError) {
+              const saveBtn = mk("button", "zao-pane-mini-btn", "💾 Save Note");
+              saveBtn.setAttribute("type", "button");
+              saveBtn.setAttribute("title", "Save synthesis non-destructively as a Zotero Child Note on this item");
+              saveBtn.addEventListener("click", async () => {
+                const res = await saveOutputAsZoteroNote({
+                  items: [norm],
+                  markdown: _paneOrganonState.replyText,
+                  providerId: _paneOrganonState.providerId || settings.defaultProvider,
+                  model: _paneOrganonState.model || settings.defaultModel,
+                  blueprintCmd: _paneOrganonState.blueprintCmd || "",
+                  title: `Atelier Organon — ${norm.title || item.key}`,
+                });
+                if (res && res.ok) saveBtn.textContent = "✓ Child Note";
+              });
+              foot.appendChild(saveBtn);
+
+              const triageApi = Zotero.TaxonomyTriage && Zotero.TaxonomyTriage.api;
+              if (triageApi && typeof triageApi.stageAssetsInShareKit === "function") {
+                const skBtn = mk("button", "zao-pane-mini-btn", "🎁 + Share Kit");
+                skBtn.setAttribute("type", "button");
+                skBtn.setAttribute("title", "Stage IRB-scrubbed synthesis (.md) into Command Center Colleague Share Kit");
+                skBtn.addEventListener("click", async () => {
+                  const safeKey = String(item.key || item.id).replace(/[^a-zA-Z0-9_-]+/g, "_");
+                  await triageApi.stageAssetsInShareKit(
+                    [
+                      {
+                        id: `zao_synth_${safeKey}`,
+                        title: `Organon Synthesis — ${norm.title || item.key}`,
+                        fileName: `Organon_Synthesis_${safeKey}.md`,
+                        ext: ".md",
+                        collection: "L5 Atelier Organon",
+                        content: _paneOrganonState.replyText,
+                      },
+                    ],
+                    { parentWin: win, openShareTab: true }
+                  );
+                });
+                foot.appendChild(skBtn);
+              }
+            }
+
+            const popBtn = mk("button", "zao-pane-mini-btn", "🧩 Blueprints");
+            popBtn.setAttribute("type", "button");
+            popBtn.setAttribute("title", "Open Visual Blueprint Studio grounded on this item");
+            popBtn.addEventListener("click", () => openWindow({ tab: "studio", itemIDs: [item.id] }));
+            foot.appendChild(popBtn);
+            drawer.appendChild(foot);
+          }
+
+          wrap.appendChild(drawer);
+        }
 
         host.appendChild(wrap);
       },
