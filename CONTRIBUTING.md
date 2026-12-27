@@ -1,6 +1,6 @@
-# Contributing to Atelier Organon for Zotero 7–10
+# Contributing to Atelier Organon for Zotero 7–11
 
-Thank you for contributing to **Atelier Organon for Zotero 7–10** (Layer 5 · Multi-Model AI Workbench, Blueprint Studio & Suite Doctor of the **Aporia Atelier** Scholarly Research Suite).
+Thank you for contributing to **Atelier Organon for Zotero 7–11** (Layer 5 · Multi-Model AI Workbench, Blueprint Studio & Suite Doctor of the **Aporia Atelier** Scholarly Research Suite).
 
 ## Reporting Bugs & Feature Suggestions
 

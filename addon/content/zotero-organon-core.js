@@ -1,4 +1,4 @@
-/* Atelier Organon for Zotero 7–10 — Pure-JS Zotero Core (MIT)
+/* Atelier Organon for Zotero 7–11 — Pure-JS Zotero Core (MIT)
  * Zero Zotero, DOM, or Node built-in dependencies.
  * Dual-export: CommonJS (Node tests) + globalThis.ZoteroOrganonCore (Zotero runtime).
  */

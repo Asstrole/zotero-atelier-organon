@@ -1,4 +1,4 @@
-/* Atelier Organon for Zotero 7–10 — Host Adapter & Suite Registry Integration (MIT)
+/* Atelier Organon for Zotero 7–11 — Host Adapter & Suite Registry Integration (MIT)
  * Dual-mode: exports pure helpers via module.exports for Node tests, and initializes
  * Zotero.AtelierOrganon when loaded by addon/bootstrap.js.
  */
@@ -744,7 +744,7 @@
   // Stop here when loaded under Node tests without Zotero host globals.
   if (typeof Zotero === "undefined") return;
 
-  // ── Zotero 7–10 Runtime Lifecycle ────────────────────────────────────────
+  // ── Zotero 7–11 Runtime Lifecycle ────────────────────────────────────────
 
   const oCore = typeof OrganonCore !== "undefined" ? OrganonCore : null;
   const bpCore = typeof OrganonBlueprintCore !== "undefined" ? OrganonBlueprintCore : null;

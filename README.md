@@ -11,7 +11,7 @@
 <img src="docs/layer-badge.svg" height="26" alt="L5 · WORKBENCH">
 
 <p><strong>Layer 5 · AI Workbench &amp; Blueprint Studio Suite Plugin for Aporia Atelier</strong><br>
-<sub>Zotero 7–10 · <code>v1.1.0</code> · Local-First · Verbatim-Grounded · Companion: <a href="https://github.com/Asstrole/obsidian-atelier-organon">Obsidian Edition</a></sub></p>
+<sub>Zotero 7–11 · <code>v1.1.0</code> · Local-First · Verbatim-Grounded · Companion: <a href="https://github.com/Asstrole/obsidian-atelier-organon">Obsidian Edition</a></sub></p>
 
 <p><sub><a href="https://github.com/Asstrole/obsidian-taxonomy-zotero-sync">L0 · Zotero Desk</a> · <a href="https://github.com/Asstrole/zotero-library-sentinel">L0 · Sentinel</a> · <a href="https://github.com/Asstrole/zotero-taxonomy-notetaker">L1 · Note-Taker</a> · <a href="https://github.com/Asstrole/obsidian-qualitative-studio">L1.5 · Qualitative</a> · <a href="https://github.com/Asstrole/zotero-taxonomy-triage">L2 · Triage</a> · <a href="https://github.com/Asstrole/zotero-taxonomy-constellation">L3 · Constellation</a> · <a href="https://github.com/Asstrole/obsidian-evidence-loom">L3.5 · Loom</a> · <a href="https://github.com/Asstrole/zotero-citation-provenance">L4 · Provenance</a> · <strong>L5 · Organon</strong> · <a href="https://github.com/Asstrole/obsidian-vault-fleet-sync">Fleet Sync</a> · <a href="https://github.com/Asstrole/aporia-atelier-mcp">MCP</a></sub></p>
 
@@ -32,7 +32,7 @@
 </table>
 <!-- AA_BETA_CALLOUTS_END -->
 
-Multi-model AI workbench, Desktop CLI agent router, **Visual Blueprint Studio (`ao-blueprint-pack-v1`)**, and silent PDF-grounded research assistant for Zotero 7–10 — the Zotero twin of `obsidian-atelier-organon` inside the **Aporia Atelier Scholarly Research Suite**.
+Multi-model AI workbench, Desktop CLI agent router, **Visual Blueprint Studio (`ao-blueprint-pack-v1`)**, and silent PDF-grounded research assistant for Zotero 7–11 — the Zotero twin of `obsidian-atelier-organon` inside the **Aporia Atelier Scholarly Research Suite**.
 
 ![Atelier Organon Workbench & Visual Blueprint Studio](docs/organon-workbench-preview.svg)
 
@@ -46,7 +46,7 @@ Multi-model AI workbench, Desktop CLI agent router, **Visual Blueprint Studio (`
 ## Installation
 
 1. Download `zotero-atelier-organon.xpi` from the latest GitHub Release.
-2. In Zotero 7–10, open **Tools → Plugins**, click the gear icon (`⚙️`), and choose **Install Plugin From File…**.
+2. In Zotero 7–11, open **Tools → Plugins**, click the gear icon (`⚙️`), and choose **Install Plugin From File…**.
 3. Restart Zotero once if prompted.
 
 ## 60-Second Quick Start
@@ -82,13 +82,13 @@ All provider requests execute only when you explicitly click Run/Send. Zero back
 Machine-readable citation metadata is available in [`CITATION.cff`](CITATION.cff) (used by GitHub's *Cite this repository* sidebar), and offline test scope plus Public Beta limitations are documented in [`TESTING.md`](TESTING.md).
 
 **APA 7th Edition (§10.10 Computer Software):**
-> Aporia Atelier. (2026). *Atelier Organon for Zotero 7–10* (Version 1.1.0) [Computer software]. https://github.com/Asstrole/zotero-atelier-organon
+> Aporia Atelier. (2026). *Atelier Organon for Zotero 7–11* (Version 1.1.0) [Computer software]. https://github.com/Asstrole/zotero-atelier-organon
 
 **BibTeX:**
 ```bibtex
 @software{aporia_atelier_zotero_atelier_organon_2026,
   author  = {{Aporia Atelier}},
-  title   = {Atelier Organon for Zotero 7--10},
+  title   = {Atelier Organon for Zotero 7--11},
   version = {1.1.0},
   year    = {2026},
   url     = {https://github.com/Asstrole/zotero-atelier-organon},
@@ -97,7 +97,7 @@ Machine-readable citation metadata is available in [`CITATION.cff`](CITATION.cff
 ```
 
 **Sample Methods-Section Transparency Note (adapt as needed):**
-> Literature organization and quote-to-source verification were conducted locally using *Atelier Organon for Zotero 7–10* (Aporia Atelier, 2026). Direct quotations and page locators were verified deterministically against local source documents prior to manuscript compilation. *(If optional LLM features were used, specify the model/provider and note that model outputs were checked against deterministic text-layer matching and researcher review; if offline mode was used, note that zero external LLM or cloud requests were executed.)*
+> Literature organization and quote-to-source verification were conducted locally using *Atelier Organon for Zotero 7–11* (Aporia Atelier, 2026). Direct quotations and page locators were verified deterministically against local source documents prior to manuscript compilation. *(If optional LLM features were used, specify the model/provider and note that model outputs were checked against deterministic text-layer matching and researcher review; if offline mode was used, note that zero external LLM or cloud requests were executed.)*
 
 ## License
 
