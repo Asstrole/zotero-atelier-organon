@@ -358,7 +358,7 @@
       pluginId: "taxonomy-pdf-triage",
       target: "command-center",
       label: "Command Center",
-      tip: "L2 · Taxonomy Triage — Open Command Center",
+      tip: "Aporia Atelier Command Center",
       icon: "layout-dashboard",
       tone: "cyan",
       commandId: "taxonomy-pdf-triage:open-command-center",
