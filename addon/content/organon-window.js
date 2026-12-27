@@ -1523,7 +1523,11 @@
     leadTa.style.minHeight = "64px";
     leadTa.value = d.promptLead || "";
     leadTa.setAttribute("placeholder", "Prompt lead instructions (supports {{variable}} placeholders)...");
-    leadTa.addEventListener("input", () => { d.promptLead = leadTa.value; });
+    let refreshLivePreview = () => {};
+    leadTa.addEventListener("input", () => {
+      d.promptLead = leadTa.value;
+      refreshLivePreview();
+    });
     right.appendChild(leadTa);
 
     // Add block palette
@@ -1550,12 +1554,18 @@
       const cb = el(doc, "input", "");
       cb.setAttribute("type", "checkbox");
       cb.checked = blk.enabled !== false;
-      cb.addEventListener("change", () => { blk.enabled = cb.checked; });
+      cb.addEventListener("change", () => {
+        blk.enabled = cb.checked;
+        refreshLivePreview();
+      });
       bh.appendChild(cb);
       const btInp = el(doc, "input", "zao-input");
       btInp.style.flex = "1 1 160px";
       btInp.value = blk.title || "";
-      btInp.addEventListener("input", () => { blk.title = btInp.value; });
+      btInp.addEventListener("input", () => {
+        blk.title = btInp.value;
+        refreshLivePreview();
+      });
       bh.appendChild(btInp);
       const up = el(doc, "button", "zao-btn is-sm", "↑");
       up.disabled = idx === 0;
@@ -1573,7 +1583,10 @@
       const bta = el(doc, "textarea", "zao-textarea");
       bta.style.minHeight = "56px";
       bta.value = blk.content || "";
-      bta.addEventListener("input", () => { blk.content = bta.value; });
+      bta.addEventListener("input", () => {
+        blk.content = bta.value;
+        refreshLivePreview();
+      });
       card.appendChild(bta);
       right.appendChild(card);
     });
@@ -1586,10 +1599,19 @@
         vars.forEach((v) => vr.appendChild(el(doc, "span", "zao-chip is-on", "{{" + v + "}}")));
         right.appendChild(vr);
       }
-      const previewMd = bpCore.renderBlueprintMarkdownPreview(d, {});
-      const bpTok = oCore && typeof oCore.estimateTokens === "function" ? oCore.estimateTokens(previewMd) : Math.ceil(previewMd.length / 4);
-      right.appendChild(el(doc, "div", "zao-sub", `Compiled Markdown Preview (~${bpTok} tok):`));
-      right.appendChild(el(doc, "div", "zao-preview-box", previewMd));
+      const previewLbl = el(doc, "div", "zao-sub", "");
+      const previewBox = el(doc, "div", "zao-preview-box", "");
+      previewBox.style.flexShrink = "0";
+      previewBox.style.minHeight = "124px";
+      refreshLivePreview = () => {
+        const previewMd = bpCore.renderBlueprintMarkdownPreview(d, {});
+        const bpTok = oCore && typeof oCore.estimateTokens === "function" ? oCore.estimateTokens(previewMd) : Math.ceil(previewMd.length / 4);
+        previewLbl.textContent = `Compiled Markdown Preview (~${bpTok} tok):`;
+        previewBox.textContent = previewMd;
+      };
+      refreshLivePreview();
+      right.appendChild(previewLbl);
+      right.appendChild(previewBox);
     }
 
     const saveRow = el(doc, "div", "zao-row");
