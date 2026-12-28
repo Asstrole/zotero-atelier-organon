@@ -2111,7 +2111,7 @@
           };
           const pgZotWatch = (typeof AporiaPipelineGuideZotero !== "undefined" && AporiaPipelineGuideZotero) || Zotero.AporiaPipelineGuideZotero || null;
           if (pgZotWatch && typeof pgZotWatch.bindZoteroThemeWatcher === "function") {
-            pgZotWatch.bindZoteroThemeWatcher(targetDoc, rerenderOnTheme, body);
+            pgZotWatch.bindZoteroThemeWatcher(targetDoc, rerenderOnTheme, body, { persistent: true });
           } else {
             try {
               if (typeof winForWatch.MutationObserver === "function") {
