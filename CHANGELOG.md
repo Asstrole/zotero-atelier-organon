@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.1] - 2026-12-28
+
+- Emerald `●` ON vs. recessed dashed `○` OFF context toggles & clickable `● ON` / `○ OFF` Blueprint Studio block cards, active-tab `Blueprint Studio` `[?]` guide routing, multi-hop Dark/Light Item-Pane refresh, and optional `22px` Zotero bottom status bar.
+
 ## [1.1.0] - 2026-12-25
 
 - **Zotero 11 (`Firefox 153 ESR`) Compatibility & Multi-Window Active-Pane Resolution (`2026-12-26`):** Bumped `strict_max_version` to `"11.*"`, migrated `bootstrap.js` to `Services.scriptloader.loadSubScriptWithOptions(..., { allowUnsafeURL: true })`, and updated `6`-way `pipeline-guide-zotero.js` (`resolveMainZoteroCompartment`) to resolve `Zotero.getActiveZoteroPane()` (`zp.document?.defaultView`) across Zotero 11 multi-window and multi-tab sessions.
