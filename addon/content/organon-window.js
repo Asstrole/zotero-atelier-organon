@@ -1084,8 +1084,21 @@
         : "No Zotero items grounded";
     ctxRow.appendChild(el(doc, "span", "zao-sub", summaryText));
 
-    const toggleChip = (label, active, onClick) => {
-      const c = el(doc, "button", "zao-chip" + (active ? " is-on" : ""), label);
+    const toggleChip = (label, active, onClick, contextDesc) => {
+      const c = el(doc, "button", "zao-chip zao-toggle-chip" + (active ? " is-on" : " is-off"));
+      c.setAttribute("type", "button");
+      c.setAttribute("aria-pressed", active ? "true" : "false");
+      const desc = contextDesc || "AI prompt context";
+      c.setAttribute(
+        "title",
+        active
+          ? `${label}: ON (included in ${desc}) — click to exclude`
+          : `${label}: OFF (excluded from ${desc}) — click to include`
+      );
+      const led = el(doc, "span", "zao-chip-led", active ? "●" : "○");
+      led.setAttribute("aria-hidden", "true");
+      c.appendChild(led);
+      c.appendChild(doc.createTextNode(label));
       c.addEventListener("click", onClick);
       ctxRow.appendChild(c);
     };
@@ -1185,7 +1198,23 @@
       });
       routeRow.appendChild(tb);
     }
-    const twoBtn = el(doc, "button", "zao-btn is-sm" + (state.twoPhaseOrchestrate ? " is-active" : ""), "2-Phase");
+    const twoBtn = el(
+      doc,
+      "button",
+      "zao-btn is-sm zao-toggle-btn" + (state.twoPhaseOrchestrate ? " is-on" : " is-off")
+    );
+    twoBtn.setAttribute("type", "button");
+    twoBtn.setAttribute("aria-pressed", state.twoPhaseOrchestrate ? "true" : "false");
+    twoBtn.setAttribute(
+      "title",
+      state.twoPhaseOrchestrate
+        ? "2-Phase Orchestration: ON (Frontier plans → Fast executes) — click to turn OFF"
+        : "2-Phase Orchestration: OFF — click to enable Frontier → Fast handoff"
+    );
+    const twoLed = el(doc, "span", "zao-chip-led", state.twoPhaseOrchestrate ? "●" : "○");
+    twoLed.setAttribute("aria-hidden", "true");
+    twoBtn.appendChild(twoLed);
+    twoBtn.appendChild(doc.createTextNode("2-Phase"));
     twoBtn.addEventListener("click", () => {
       state.twoPhaseOrchestrate = !state.twoPhaseOrchestrate;
       if (api) api.setPref("twoPhaseOrchestrate", state.twoPhaseOrchestrate);
@@ -1549,16 +1578,47 @@
     // Visual Block Cards
     const blocks = Array.isArray(d.blocks) ? d.blocks : [];
     blocks.forEach((blk, idx) => {
-      const card = el(doc, "div", "zao-block-card");
+      const isEnabled = blk.enabled !== false;
+      const card = el(doc, "div", "zao-block-card" + (isEnabled ? " is-enabled" : " is-disabled"));
       const bh = el(doc, "div", "zao-row");
       const cb = el(doc, "input", "");
       cb.setAttribute("type", "checkbox");
-      cb.checked = blk.enabled !== false;
-      cb.addEventListener("change", () => {
-        blk.enabled = cb.checked;
+      cb.checked = isEnabled;
+      cb.setAttribute("title", isEnabled ? "Block ON (included in Blueprint) — click to exclude" : "Block OFF (excluded from Blueprint) — click to include");
+      const statePill = el(
+        doc,
+        "button",
+        "zao-state-pill" + (isEnabled ? " is-on" : " is-off"),
+        isEnabled ? "● ON" : "○ OFF"
+      );
+      statePill.setAttribute("type", "button");
+      statePill.setAttribute("aria-pressed", isEnabled ? "true" : "false");
+      statePill.setAttribute(
+        "title",
+        isEnabled
+          ? `${blk.title || "Block"}: ON (included in Blueprint) — click to exclude`
+          : `${blk.title || "Block"}: OFF (excluded from Blueprint) — click to include`
+      );
+      const syncBlockState = (nextOn) => {
+        blk.enabled = nextOn;
+        cb.checked = nextOn;
+        card.classList.toggle("is-enabled", nextOn);
+        card.classList.toggle("is-disabled", !nextOn);
+        statePill.classList.toggle("is-on", nextOn);
+        statePill.classList.toggle("is-off", !nextOn);
+        statePill.textContent = nextOn ? "● ON" : "○ OFF";
+        statePill.setAttribute("aria-pressed", nextOn ? "true" : "false");
+        const tip = nextOn
+          ? `${blk.title || "Block"}: ON (included in Blueprint) — click to exclude`
+          : `${blk.title || "Block"}: OFF (excluded from Blueprint) — click to include`;
+        cb.setAttribute("title", tip);
+        statePill.setAttribute("title", tip);
         refreshLivePreview();
-      });
+      };
+      cb.addEventListener("change", () => syncBlockState(cb.checked));
+      statePill.addEventListener("click", () => syncBlockState(!cb.checked));
       bh.appendChild(cb);
+      bh.appendChild(statePill);
       const btInp = el(doc, "input", "zao-input");
       btInp.style.flex = "1 1 160px";
       btInp.value = blk.title || "";
