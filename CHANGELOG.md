@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.2] - 2026-12-29
+
+- Complete 14-stage `L0 → L5` Zotero main suite menu & 11-icon `Apps ▾` companion bar plus `[Orb] Atelier` column `AO` synthesis-note pill & Quick Blueprints / Blueprint Studio submenu integration.
+
 ## [1.1.1] - 2026-12-28
 
 - Emerald `●` ON vs. recessed dashed `○` OFF context toggles & clickable `● ON` / `○ OFF` Blueprint Studio block cards, active-tab `Blueprint Studio` `[?]` guide routing, multi-hop Dark/Light Item-Pane refresh, and optional `22px` Zotero bottom status bar.
