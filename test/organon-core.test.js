@@ -69,7 +69,7 @@ test("shared blueprint-core exports and re-imports ao-blueprint-pack-v1 packs", 
 });
 
 test("shared organon-core Suite Doctor scrubs secrets/paths/IDs, routes 16 repos, and diagnoses Zotero offline faults", () => {
-  assert.equal(oCore.SUITE_REPO_CATALOG.length, 16);
+  assert.equal(oCore.SUITE_REPO_CATALOG.length, 18);
   assert.equal(oCore.resolveSuiteRepoForPlugin("zotero-library-sentinel@asstrole", "zotero").repo, "zotero-library-sentinel");
   assert.equal(oCore.resolveSuiteRepoForPlugin("qualitative-studio-workspace", "obsidian").repo, "obsidian-qualitative-studio");
 
