@@ -771,9 +771,13 @@
   async function stageStudioPackInShareKit() {
     if (!bpCore) return;
     const z = getZotero();
+    const pgz =
+      (typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null) ||
+      (typeof window !== "undefined" && window.AporiaPipelineGuideZotero) ||
+      (z && z.AporiaPipelineGuideZotero);
     const stageFn = z && z.TaxonomyTriage && z.TaxonomyTriage.api && z.TaxonomyTriage.api.stageAssetsInShareKit;
-    if (typeof stageFn !== "function") {
-      setStatus("Enable Taxonomy Triage to stage Blueprint Packs into the Colleague Share Kit Cart.", true);
+    if ((!pgz || typeof pgz.stageZoteroShareKitAssets !== "function") && typeof stageFn !== "function") {
+      setStatus("Share Kit Cart runtime unavailable.", true);
       render();
       return;
     }
@@ -782,25 +786,32 @@
     const payload = state.studioDraft ? [state.studioDraft] : custom;
     const pack = bpCore.exportBlueprintPack(payload, { name: "Atelier Organon Zotero Pack" });
     const rawJson = JSON.stringify(pack, null, 2);
-    const pgz = typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null;
     const safeJson = pgz && typeof pgz.scrubZoteroText === "function" ? pgz.scrubZoteroText(rawJson) : rawJson;
     const dateISO = new Date().toISOString().slice(0, 10);
     const slug = String((state.studioDraft && state.studioDraft.cmd) || "blueprint_pack").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+/, "");
+    const entries = [
+      {
+        id: `ext_organon_bp_${slug}_${dateISO}`,
+        title: `Organon Blueprint Pack — ${slug}`,
+        fileName: `Organon_Blueprint_${slug}_${dateISO}.json`,
+        ext: ".json",
+        stageId: "l5",
+        sourceLabel: "Atelier Organon",
+        content: safeJson,
+        tags: ["#atelier-organon", "#blueprint-pack"],
+      },
+    ];
     try {
-      await stageFn(
-        [
-          {
-            id: `ext_organon_bp_${slug}_${dateISO}`,
-            title: `Organon Blueprint Pack — ${slug}`,
-            fileName: `Organon_Blueprint_${slug}_${dateISO}.json`,
-            ext: ".json",
-            content: safeJson,
-            tags: ["#atelier-organon", "#blueprint-pack"],
-          },
-        ],
-        { parentWin: window, openShareTab: true }
-      );
-      setStatus("Staged Organon Blueprint Pack (.json) into Colleague Share Kit Cart.", false);
+      if (pgz && typeof pgz.stageZoteroShareKitAssets === "function") {
+        await pgz.stageZoteroShareKitAssets(window, entries, {
+          stageId: "l5",
+          sourceLabel: "Atelier Organon",
+          openShareTab: false,
+        });
+      } else {
+        await stageFn(entries, { parentWin: window, openShareTab: false });
+      }
+      setStatus("🎁 Staged Organon Blueprint Pack (.json) in 🛒 Colleague Share Kit.", false);
     } catch (e) {
       setStatus("Share Kit staging failed: " + (e.message || e), true);
     }
@@ -976,29 +987,41 @@
         return;
       }
       const z = getZotero();
+      const pgz =
+        (typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null) ||
+        (typeof window !== "undefined" && window.AporiaPipelineGuideZotero) ||
+        (z && z.AporiaPipelineGuideZotero);
       const stageFn = z && z.TaxonomyTriage && z.TaxonomyTriage.api && z.TaxonomyTriage.api.stageAssetsInShareKit;
-      if (typeof stageFn !== "function") {
-        setStatus("Enable Taxonomy Triage to stage threads into the Colleague Share Kit Cart.", true);
+      if ((!pgz || typeof pgz.stageZoteroShareKitAssets !== "function") && typeof stageFn !== "function") {
+        setStatus("Share Kit Cart runtime unavailable.", true);
         render();
         return;
       }
       try {
         const formatted = formatCurrentThreadMarkdown();
         const slug = formatted.title.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 48);
-        await stageFn(
-          [
-            {
-              id: `ext_organon_thread_${slug}`,
-              title: formatted.title,
-              fileName: `${slug}.md`,
-              ext: ".md",
-              content: formatted.markdown,
-              tags: ["#atelier-organon", "#synthesis-thread"],
-            },
-          ],
-          { parentWin: window, openShareTab: true }
-        );
-        setStatus("Staged Organon synthesis thread (.md) into Colleague Share Kit Cart.", false);
+        const entries = [
+          {
+            id: `ext_organon_thread_${slug}`,
+            title: formatted.title,
+            fileName: `${slug}.md`,
+            ext: ".md",
+            stageId: "l5",
+            sourceLabel: "Atelier Organon",
+            content: formatted.markdown,
+            tags: ["#atelier-organon", "#synthesis-thread"],
+          },
+        ];
+        if (pgz && typeof pgz.stageZoteroShareKitAssets === "function") {
+          await pgz.stageZoteroShareKitAssets(window, entries, {
+            stageId: "l5",
+            sourceLabel: "Atelier Organon",
+            openShareTab: false,
+          });
+        } else {
+          await stageFn(entries, { parentWin: window, openShareTab: false });
+        }
+        setStatus("🎁 Staged Organon synthesis thread (.md) in 🛒 Colleague Share Kit.", false);
       } catch (e) {
         setStatus("Share Kit staging failed: " + (e.message || e), true);
       }

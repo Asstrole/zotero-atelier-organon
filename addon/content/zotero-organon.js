@@ -9,7 +9,7 @@
   const PREF_PREFIX = "extensions.zotero.atelier-organon.";
   const TRIAGE_PREF_PREFIX = "extensions.taxonomy-triage.";
   const PLUGIN_ID = "zotero-atelier-organon";
-  const DEFAULT_VERSION = "1.1.4";
+  const DEFAULT_VERSION = "1.1.5";
   const XHTML_NS = "http://www.w3.org/1999/xhtml";
   const MENU_CLASS = "zao-injected-menu";
   const PANE_SECTION_ID = "atelier-organon-pane";
@@ -2717,26 +2717,39 @@
               });
               foot.appendChild(saveBtn);
 
+              const pgz =
+                (win && win.AporiaPipelineGuideZotero) ||
+                (typeof AporiaPipelineGuideZotero !== "undefined" && AporiaPipelineGuideZotero) ||
+                Zotero.AporiaPipelineGuideZotero;
               const triageApi = Zotero.TaxonomyTriage && Zotero.TaxonomyTriage.api;
-              if (triageApi && typeof triageApi.stageAssetsInShareKit === "function") {
+              if ((pgz && typeof pgz.stageZoteroShareKitAssets === "function") || (triageApi && typeof triageApi.stageAssetsInShareKit === "function")) {
                 const skBtn = mk("button", "zao-pane-mini-btn", "🎁 + Share Kit");
                 skBtn.setAttribute("type", "button");
-                skBtn.setAttribute("title", "Stage IRB-scrubbed synthesis (.md) into Command Center Colleague Share Kit");
+                skBtn.setAttribute("title", "Stage IRB-scrubbed synthesis (.md) into your 🛒 Colleague Share Kit");
                 skBtn.addEventListener("click", async () => {
                   const safeKey = String(item.key || item.id).replace(/[^a-zA-Z0-9_-]+/g, "_");
-                  await triageApi.stageAssetsInShareKit(
-                    [
-                      {
-                        id: `zao_synth_${safeKey}`,
-                        title: `Organon Synthesis — ${norm.title || item.key}`,
-                        fileName: `Organon_Synthesis_${safeKey}.md`,
-                        ext: ".md",
-                        collection: "L5 Atelier Organon",
-                        content: _paneOrganonState.replyText,
-                      },
-                    ],
-                    { parentWin: win, openShareTab: true }
-                  );
+                  const payload = [
+                    {
+                      id: `zao_synth_${safeKey}`,
+                      title: `Organon Synthesis — ${norm.title || item.key}`,
+                      fileName: `Organon_Synthesis_${safeKey}.md`,
+                      ext: ".md",
+                      stageId: "l5",
+                      collection: "L5 Atelier Organon",
+                      sourceLabel: "Atelier Organon",
+                      content: _paneOrganonState.replyText,
+                    },
+                  ];
+                  if (pgz && typeof pgz.stageZoteroShareKitAssets === "function") {
+                    await pgz.stageZoteroShareKitAssets(win, payload, {
+                      stageId: "l5",
+                      sourceLabel: "Atelier Organon",
+                      openShareTab: false,
+                    });
+                  } else {
+                    await triageApi.stageAssetsInShareKit(payload, { parentWin: win, openShareTab: false });
+                  }
+                  skBtn.textContent = "✓ In 🛒 Kit";
                 });
                 foot.appendChild(skBtn);
               }
