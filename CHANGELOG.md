@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.9] - 2026-12-31
+
+- Zero-Comment Study Chronicle Visual Peek, Full-Sidebar Royal Violet Mode 2, Mode-1 6-Bay Studio bay cards, 2-way latched Share Kit toggles, and 12-workspace L3 Synthesis Matrix Suite Menu integration.
+
 ## [1.1.8] - 2026-12-30
 
 - Universal [🛒] Share Kit 8-stage Coverage Annunciator & 2x2 Cockpit Bridge, itemized 00_Contents.md reader's guide, fail-closed live IRB status deck, Zotero 7-11 FilePicker exports, and live colorScheme Light-Mode sync.

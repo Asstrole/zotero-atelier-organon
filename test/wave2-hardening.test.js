@@ -58,7 +58,7 @@ function loadBootstrapHarness({ loadSubScriptImpl, reason = 1 }) {
 }
 
 test("W2-FA-60: DEFAULT_VERSION matches addon/manifest.json (1.1.0)", () => {
-  assert.equal(organonAdapter.DEFAULT_VERSION, "1.1.8");
+  assert.equal(organonAdapter.DEFAULT_VERSION, "1.1.9");
   assert.equal(organonAdapter.DEFAULT_VERSION, manifest.version);
 });
 
