@@ -872,10 +872,11 @@ html, body {
   align-items: center;
   gap: 3px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: 4.5px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 9.8px;
-  font-weight: 700;
+  font-size: 9.6px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;

@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Atelier Organon",
-  "version": "1.1.5",
-  "description": "Multi-model AI workbench, CLI agent router, Visual Blueprint Studio, and source-grounded Zotero research assistant with clickable page links and non-destructive note write-back for Zotero 7–11.",
+  "version": "1.1.6",
+  "description": "Multi-model AI workbench, CLI agent router, Visual Blueprint Studio, and source-grounded Zotero research assistant with clickable page links and non-destructive note write-back for Zotero 7\u201311.",
   "homepage_url": "https://github.com/Asstrole/zotero-atelier-organon",
   "author": "Asstrole",
   "icons": {
