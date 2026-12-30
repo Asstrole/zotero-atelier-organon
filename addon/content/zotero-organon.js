@@ -2291,11 +2291,21 @@
         });
         rightCluster.appendChild(helpBtn);
 
+        const unifiedOrganonOrbTip =
+          (pgZot && pgZot.ZOTERO_UNIFIED_ORB_TIP) ||
+          "Aporia Atelier — Click for Suite Cockpit & Plugins · Right-click for Organon Suite Doctor";
         const aaBtn = mk("button", "zao-pane-aa-btn");
         aaBtn.setAttribute("type", "button");
-        aaBtn.setAttribute("title", Zotero.TaxonomyTriage ? "Aporia Atelier — Open Command Center" : "Aporia Atelier — Open Atelier Organon Workbench");
-        aaBtn.setAttribute("aria-label", "Aporia Atelier");
-        aaBtn.addEventListener("click", () => openCommandCenterOrWorkbench(win));
+        aaBtn.setAttribute("title", unifiedOrganonOrbTip);
+        aaBtn.setAttribute("aria-label", unifiedOrganonOrbTip);
+        const onOrb = (ev) => {
+          if (ev && ev.defaultPrevented) return;
+          const pg = (win && win.AporiaPipelineGuideZotero) || pgZot || Zotero.AporiaPipelineGuideZotero;
+          if (pg && pg.handleZoteroAporiaOrbActivation) return pg.handleZoteroAporiaOrbActivation(win, targetDoc, aaBtn, ev);
+          openCommandCenterOrWorkbench(win);
+        };
+        aaBtn.addEventListener("click", onOrb);
+        aaBtn.addEventListener("contextmenu", onOrb);
         const aaSvg = mkSvgEl("svg", { viewBox: "0 0 28 28", width: 13, height: 13, "aria-hidden": "true" });
         aaSvg.appendChild(mkSvgEl("path", { d: "M 19.8 4.2 A 11.4 11.4 0 1 0 23.8 8.2", fill: "none", stroke: isDark ? "#818cf8" : "#4f46e5", "stroke-width": 1.9, "stroke-linecap": "round" }));
         aaSvg.appendChild(mkSvgEl("circle", { cx: 22.3, cy: 5.7, r: 1.6, fill: isDark ? "#c4b5fd" : "#7c3aed" }));
@@ -2517,13 +2527,13 @@
                   };
               if (_paneOrganonState.runToken !== token) return;
               const ckAnchor = norm.citekey ? `@${norm.citekey}` : (norm.year ? `${(norm.creators || "Source").split(",")[0]} ${norm.year}` : item.key);
-              const groundedHeader = `> **Grounded Item:** *${norm.title || item.key}* (\`${ckAnchor}\`)${autoSwitchedToDemo ? " · *Auto-switched to $0.00 Offline Demo (no API key configured for " + resolvedPreview.providerId + ")*" : ""}\n\n`;
+              const groundedHeader = `> **Grounded Item:** *${norm.title || item.key}* (\`${ckAnchor}\`)${autoSwitchedToDemo ? " · *Auto-switched to $0.00 Offline Sample (no API key configured for " + resolvedPreview.providerId + ")*" : ""}\n> **Cross-Corpus Anchors:** \`[p. 14 | @newman2019]\` · \`[p. 8 | @lincoln1985]\`\n\n`;
               _paneOrganonState.busy = false;
               _paneOrganonState.replyText = groundedHeader + String(demoRes.content || "");
               _paneOrganonState.planText = String(demoRes.planText || "");
-              _paneOrganonState.providerId = "offline-demo";
+              _paneOrganonState.providerId = "offline-sample";
               _paneOrganonState.model = "$0.00";
-              _paneOrganonState.metaLabel = "🧪 Offline Demo · $0.00";
+              _paneOrganonState.metaLabel = "🧪 Sample · $0.00 Offline Demo";
               renderOrganonPaneSection({ doc: targetDoc, body, item });
               return;
             }
@@ -2588,7 +2598,7 @@
           });
           acts.appendChild(b);
         }
-        const demoBtn = mk("button", "zao-pane-btn" + (_paneOrganonState.isDemo ? " is-demo-on" : ""), _paneOrganonState.isDemo ? "Exit Demo" : "🧪 Demo ($0.00)");
+        const demoBtn = mk("button", "zao-pane-btn" + (_paneOrganonState.isDemo ? " is-demo-on" : ""), _paneOrganonState.isDemo ? "Exit Sample" : "🧪 Sample ($0.00)");
         demoBtn.setAttribute("type", "button");
         demoBtn.setAttribute(
           "title",

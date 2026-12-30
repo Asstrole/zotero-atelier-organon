@@ -684,6 +684,58 @@
     render();
   }
 
+  function loadSampleSynthesisThread() {
+    state.isDemoMode = true;
+    state.demoChips = [
+      "@newman2019 · The Psychology of Authenticity",
+      "@lincoln1985 · Naturalistic Inquiry",
+      "9-Slot Taxonomy Palette ($0.00 Sample)",
+    ];
+    const baseDemo = oCore && typeof oCore.buildDemoWorkbenchThread === "function"
+      ? oCore.buildDemoWorkbenchThread()
+      : null;
+    state.demoPrompts = baseDemo && Array.isArray(baseDemo.suggestedPrompts)
+      ? baseDemo.suggestedPrompts.slice()
+      : [];
+    const nowHm = new Date().toISOString().slice(11, 16);
+    state.messages = [
+      {
+        role: "user",
+        content: "/compare-selected — Synthesize custodial provenance vs. constructivist trustworthiness across @newman2019 and @lincoln1985",
+        timestamp: nowHm,
+      },
+      {
+        role: "assistant",
+        providerId: "offline-sample",
+        model: "🧪 Sample ($0.00 Offline Demo)",
+        tier: "frontier",
+        resolvedTier: "frontier",
+        elapsedMs: 95,
+        planText: "1. Contrast historical/contagion provenance cues (@newman2019) with naturalistic trustworthiness criteria (@lincoln1985).\n2. Anchor every claim to page-level [p. X | @citekey] locators for downstream Citation Provenance (L4) verification.",
+        planMeta: { providerId: "offline-sample", model: "🧪 Sample ($0.00)", elapsedMs: 35 },
+        content: [
+          "### Multi-Paper Sample Synthesis (`$0.00` Offline Demo · Zero API Key)",
+          "",
+          "- **Historical Contagion & Provenance Lineage:** Evaluators construct perceived authenticity by tracing unbroken custodial lineage back to the creator's origin point `[p. 14 | @newman2019]`.",
+          "- **Constructivist Trustworthiness & Auditability:** Qualitative credibility and confirmability rest on transparent audit trails linking analytic interpretations directly to source records `[p. 8 | @lincoln1985]`.",
+          "",
+          "| Dimension | `@newman2019` | `@lincoln1985` |",
+          "| :--- | :--- | :--- |",
+          "| Core Mechanism | Origin lineage & historical provenance (`@newman2019`, p. 14) | Dependability & confirmability audit trail (`@lincoln1985`, p. 8) |",
+          "| Suite Handoff | L2 Taxonomy Slot 4 (Evidence) | L1.5 Reflexive Memo & L4 Quote Verification |",
+          "",
+          "> *Sample synthesis thread loaded locally at `$0.00` with zero network traffic. Test `💾 Save Thread`, `📂 Threads`, or `🎁 + Share Kit` immediately.*",
+        ].join("\n"),
+        suggestedTags: ["#authenticity/provenance", "#methodology/trustworthiness"],
+        timestamp: nowHm,
+      },
+    ];
+    state.savedNotes.clear();
+    state.tab = "workbench";
+    setStatus("Loaded 🧪 Sample Synthesis Thread ($0.00 · Zero API Key) — test 💾 Save Thread, 📂 Threads, or 🎁 + Share Kit.", false);
+    render();
+  }
+
   function clearDemoThread() {
     state.isDemoMode = false;
     state.demoChips = [];
@@ -955,6 +1007,14 @@
     cmdBezel.appendChild(cmdMeta);
 
     const cmdRight = el(doc, "div", "zao-cmd-rail");
+    const sampleThreadBtn = el(doc, "button", "zao-btn is-sm" + (state.isDemoMode ? " is-active" : ""), state.isDemoMode ? "🧪 Sample Active" : "🧪 Sample");
+    sampleThreadBtn.setAttribute("title", "Load a $0.00 offline multi-paper sample synthesis thread ([p. 14 | @newman2019], [p. 8 | @lincoln1985]) with zero API key");
+    sampleThreadBtn.addEventListener("click", () => {
+      if (state.isDemoMode) clearDemoThread();
+      else loadSampleSynthesisThread();
+    });
+    cmdRight.appendChild(sampleThreadBtn);
+
     const saveThreadBtn = el(doc, "button", "zao-btn is-sm", "💾 Save Thread");
     saveThreadBtn.setAttribute("title", "Save current synthesis thread to local history & copy privacy-scrubbed Markdown");
     saveThreadBtn.addEventListener("click", () => {

@@ -214,3 +214,15 @@ test("normalizeZoteroItem skips linked-URL attachments that throw on getAnnotati
   assert.equal(norm.attachmentKey, "PDF20200");
   assert.equal(norm.annotationCount, 1);
 });
+
+test("B5-ORG-01: organon-window.js and zotero-organon.js include $0.00 offline 🧪 Sample synthesis thread grounded with @newman2019 & @lincoln1985", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const winSrc = fs.readFileSync(path.join(__dirname, "../addon/content/organon-window.js"), "utf8");
+  const paneSrc = fs.readFileSync(path.join(__dirname, "../addon/content/zotero-organon.js"), "utf8");
+  assert.match(winSrc, /loadSampleSynthesisThread/);
+  assert.match(winSrc, /\[p\. 14 \| @newman2019\]/);
+  assert.match(winSrc, /\[p\. 8 \| @lincoln1985\]/);
+  assert.match(paneSrc, /\[p\. 14 \| @newman2019\]/);
+  assert.match(paneSrc, /🧪 Sample/);
+});
