@@ -595,15 +595,18 @@
     return tokens;
   }
 
-  function renderInlineHtml(text) {
+  function renderInlineHtml(text, depth) {
+    const curDepth = Number(depth) || 0;
     const tokens = parseInlineMarkdownTokens(text);
     let out = "";
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i];
       if (tok.type === "code") out += "<code>" + escapeHtml(tok.text) + "</code>";
-      else if (tok.type === "strong") out += "<strong>" + escapeHtml(tok.text) + "</strong>";
-      else if (tok.type === "em") out += "<em>" + escapeHtml(tok.text) + "</em>";
-      else if (tok.type === "link") out += '<a href="' + escapeHtml(tok.href) + '">' + escapeHtml(tok.text) + "</a>";
+      else if (tok.type === "strong") {
+        out += "<strong>" + (curDepth < 3 && /[`*\[]/.test(tok.text) ? renderInlineHtml(tok.text, curDepth + 1) : escapeHtml(tok.text)) + "</strong>";
+      } else if (tok.type === "em") {
+        out += "<em>" + (curDepth < 3 && /[`*\[]/.test(tok.text) ? renderInlineHtml(tok.text, curDepth + 1) : escapeHtml(tok.text)) + "</em>";
+      } else if (tok.type === "link") out += '<a href="' + escapeHtml(tok.href) + '">' + escapeHtml(tok.text) + "</a>";
       else out += escapeHtml(tok.text);
     }
     return out;
@@ -611,7 +614,30 @@
 
   function splitTableCells(line) {
     const s = String(line || "").trim().replace(/^\|/, "").replace(/\|$/, "");
-    return s.split("|").map((c) => c.trim());
+    const out = [];
+    let cur = "";
+    let inCode = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === "\\" && i + 1 < s.length && s[i + 1] === "|") {
+        cur += "|";
+        i += 1;
+        continue;
+      }
+      if (ch === "`") {
+        inCode = !inCode;
+        cur += ch;
+        continue;
+      }
+      if (ch === "|" && !inCode) {
+        out.push(cur.trim());
+        cur = "";
+        continue;
+      }
+      cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
   }
 
   function isTableDivider(line) {
@@ -790,6 +816,7 @@
     extractSuggestedTags,
     sanitizeHref,
     parseInlineMarkdownTokens,
+    splitTableCells,
     markdownToSafeZoteroNoteHtml,
     mergeBlueprints,
   };

@@ -1,18 +1,19 @@
 #zao-prefpane .zao-brand-row { display: flex; align-items: center; gap: 10px; margin-block: 0 10px; }
 #zao-prefpane .zao-brand-row h2 { margin: 0; font-size: 1.25em; min-width: 0; }
 #zao-prefpane .zao-logo-graphic { width: 76px; height: 46px; flex: 0 0 auto; display: block; }
-#zao-prefpane .zao-aa-btn { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: auto; flex: 0 0 auto; padding: 3px 9px 3px 6px; border-radius: 999px; border: 1px solid rgba(124, 58, 237, 0.42); background: rgba(124, 58, 237, 0.12); color: #a78bfa; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; line-height: 1; }
+#zao-prefpane .zao-aa-btn { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: auto; flex: 0 0 auto; padding: 3px 9px 3px 6px; border-radius: 5.5px; border: 1px solid rgba(124, 58, 237, 0.42); background: rgba(124, 58, 237, 0.12); color: #a78bfa; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; line-height: 1; }
 #zao-prefpane .zao-aa-btn img { display: block; flex: 0 0 auto; }
-#zao-prefpane .zao-aa-corner-seal { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border-radius: 999px; border: 1px solid rgba(124, 58, 237, 0.44); background: rgba(124, 58, 237, 0.13); cursor: pointer; flex: 0 0 auto; line-height: 0; }
+#zao-prefpane .zao-aa-corner-seal { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border-radius: 5.5px; border: 1px solid rgba(124, 58, 237, 0.44); background: rgba(124, 58, 237, 0.13); cursor: pointer; flex: 0 0 auto; line-height: 0; }
 #zao-prefpane .zao-aa-corner-seal:hover { background: rgba(124, 58, 237, 0.24); border-color: rgba(167, 139, 250, 0.82); }
 #zao-prefpane .zao-aa-corner-seal img { display: block; }
 @media (prefers-color-scheme: light) { #zao-prefpane .zao-aa-btn { border-color: rgba(109, 40, 217, 0.32); background: rgba(124, 58, 237, 0.08); color: #5b21b6; } #zao-prefpane .zao-aa-corner-seal { border-color: rgba(109, 40, 217, 0.36); background: rgba(124, 58, 237, 0.09); } }
 #zao-prefpane .zao-suite-strip { display: flex; flex-direction: column; gap: 7px; margin-block: 4px 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(167, 139, 250, 0.36); border-left: 2.5px solid #a78bfa; background: rgba(99, 102, 241, 0.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); }
 #zao-prefpane .zao-suite-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-#zao-prefpane .zao-suite-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 5.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; font-weight: 700; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(148, 163, 184, 0.1); }
+#zao-prefpane .zao-suite-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 4.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; font-size: 0.85em; font-weight: 700; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(15, 23, 42, 0.24); cursor: default; }
 #zao-prefpane .zao-suite-pill.is-active { border-color: rgba(52, 211, 153, 0.55); background: rgba(16, 185, 129, 0.14); }
 #zao-prefpane .zao-suite-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: rgba(148, 163, 184, 0.65); }
 #zao-prefpane .zao-suite-pill.is-active .zao-suite-dot { background: #34d399; }
+#zao-prefpane .zao-pref-rocker { border-radius: 5.5px; }
 #zao-prefpane .zao-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 4px; }
 #zao-prefpane .zao-privacy { margin-block: 4px 8px; padding: 8px 10px; border-radius: 6px; background: rgba(56, 189, 248, 0.10); font-size: 0.92em; line-height: 1.42; }
 #zao-prefpane .zao-status { margin-top: 6px; padding: 6px 8px; border-radius: 5px; background: rgba(52, 211, 153, 0.14); font-size: 0.92em; }

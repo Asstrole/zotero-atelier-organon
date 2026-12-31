@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.10] - 2027-01-01
+
+- 41-module strictly in-suite L0–L5 Component Picker (symmetric L0 Living Frontier, L3 Synthesis Matrix, sub-mode GitHub issue routing to parent repos), 100% zero-<select>/<menulist> Zotero Avionics custom selectors, live Dark/Light overlay theme watcher, and 4-Archetype de-pilling.
+
 ## [1.1.9] - 2026-12-31
 
 - Zero-Comment Study Chronicle Visual Peek, Full-Sidebar Royal Violet Mode 2, Mode-1 6-Bay Studio bay cards, 2-way latched Share Kit toggles, and 12-workspace L3 Synthesis Matrix Suite Menu integration.

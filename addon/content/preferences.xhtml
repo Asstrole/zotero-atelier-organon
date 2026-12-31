@@ -32,28 +32,23 @@
 
     <html:div class="zao-row">
       <label value="Active provider:"/>
-      <html:select id="zao-pref-provider"></html:select>
+      <html:div id="zao-pref-provider" class="aa-zavio-slot" data-aa-kicker="ENGINE" data-aa-heading="ACTIVE PROVIDER"></html:div>
       <label value="Model:"/>
       <html:input id="zao-pref-model" type="text" style="width: 18em;"/>
     </html:div>
     <html:div class="zao-row">
       <label value="Default routing tier:"/>
-      <html:select id="zao-pref-tier">
-        <html:option value="auto">Auto (Heuristic Fast / Frontier)</html:option>
-        <html:option value="active">Active (Always use selected provider)</html:option>
-        <html:option value="fast">Fast Tier</html:option>
-        <html:option value="frontier">Frontier Tier</html:option>
-      </html:select>
-      <html:label><html:input id="zao-pref-twophase" type="checkbox"/> Enable 2-Phase Orchestrate (Frontier plans → Fast executes)</html:label>
+      <html:div id="zao-pref-tier" class="aa-zavio-slot" data-aa-kicker="TIER" data-aa-heading="DEFAULT ROUTING TIER" data-aa-options="auto::Auto (Heuristic Fast / Frontier)||active::Active (Always use selected provider)||fast::Fast Tier||frontier::Frontier Tier"></html:div>
+      <html:div id="zao-pref-twophase" class="zao-rocker-slot" data-label="Enable 2-Phase Orchestrate (Frontier plans → Fast executes)"></html:div>
     </html:div>
     <html:div class="zao-row">
       <label value="Fast tier:"/>
-      <html:select id="zao-pref-fast-provider"></html:select>
+      <html:div id="zao-pref-fast-provider" class="aa-zavio-slot" data-aa-kicker="FAST" data-aa-heading="FAST TIER PROVIDER"></html:div>
       <html:input id="zao-pref-fast-model" type="text" style="width: 16em;"/>
     </html:div>
     <html:div class="zao-row">
       <label value="Frontier tier:"/>
-      <html:select id="zao-pref-frontier-provider"></html:select>
+      <html:div id="zao-pref-frontier-provider" class="aa-zavio-slot" data-aa-kicker="FRONTIER" data-aa-heading="FRONTIER TIER PROVIDER"></html:div>
       <html:input id="zao-pref-frontier-model" type="text" style="width: 16em;"/>
     </html:div>
     <html:div id="zao-pref-key-status" class="zao-hint"></html:div>
@@ -79,18 +74,20 @@
     <html:div class="zao-row"><label value="AGY CLI path:"/><html:input id="zao-cli-agy" type="text" style="width: 14em;"/><label value="Claude CLI path:"/><html:input id="zao-cli-claude" type="text" style="width: 14em;"/></html:div>
     <html:div class="zao-row"><label value="Gemini CLI path:"/><html:input id="zao-cli-gemini" type="text" style="width: 14em;"/><label value="Codex CLI path:"/><html:input id="zao-cli-codex" type="text" style="width: 14em;"/></html:div>
     <html:div class="zao-row"><label value="Custom CLI path:"/><html:input id="zao-cli-custom" type="text" style="width: 14em;"/><label value="Args template:"/><html:input id="zao-cli-args" type="text" style="width: 14em;"/></html:div>
-    <html:div class="zao-row"><html:label><html:input id="zao-cli-flatpak" type="checkbox"/> Wrap CLI invocations via <html:code>flatpak-spawn --host</html:code></html:label></html:div>
+    <html:div class="zao-row">
+      <html:div id="zao-cli-flatpak" class="zao-rocker-slot" data-label="Wrap CLI invocations via flatpak-spawn --host"></html:div>
+    </html:div>
     <html:div class="zao-hint">Enable this on Linux if Zotero is installed via Flatpak and your CLI binaries live on the host system.</html:div>
   </groupbox>
 
   <groupbox>
     <label><html:h2>Context Grounding &amp; Note Write-Back</html:h2></label>
     <html:div class="zao-row">
-      <html:label><html:input id="zao-ctx-fulltext" type="checkbox"/> PDF Fulltext</html:label>
-      <html:label><html:input id="zao-ctx-anns" type="checkbox"/> Highlights &amp; Annotations</html:label>
-      <html:label><html:input id="zao-ctx-notes" type="checkbox"/> Child Notes</html:label>
-      <html:label><html:input id="zao-ctx-obj" type="checkbox"/> Suite Objectives</html:label>
-      <html:label><html:input id="zao-ctx-pal" type="checkbox"/> Suite Palette</html:label>
+      <html:div id="zao-ctx-fulltext" class="zao-rocker-slot" data-label="PDF Fulltext"></html:div>
+      <html:div id="zao-ctx-anns" class="zao-rocker-slot" data-label="Highlights &amp; Annotations"></html:div>
+      <html:div id="zao-ctx-notes" class="zao-rocker-slot" data-label="Child Notes"></html:div>
+      <html:div id="zao-ctx-obj" class="zao-rocker-slot" data-label="Suite Objectives"></html:div>
+      <html:div id="zao-ctx-pal" class="zao-rocker-slot" data-label="Suite Palette"></html:div>
     </html:div>
     <html:div class="zao-row">
       <label value="Max chars / item:"/>

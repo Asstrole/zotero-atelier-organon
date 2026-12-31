@@ -118,4 +118,27 @@ test("shared organon-core Suite Doctor scrubs secrets/paths/IDs, routes 16 repos
   assert.equal(cleaned.includes("enable-zotero-local-api"), false);
   assert.equal(cleaned.includes("open-command-center"), false);
   assert.ok(cleaned.includes('{"port":23119}'));
+
+  // 41-component & workspace mode routing parity (Strictly in-suite L0 -> L5 modules; excludes out-of-suite Context Cockpit)
+  const pipeCore = require("../addon/content/pipeline-guide-core.js");
+  assert.equal(pipeCore.SUITE_COMPONENT_VISUAL_CATALOG.length, 41);
+  assert.equal(pipeCore.SUITE_COMPONENT_VISUAL_CATALOG.some((c) => c.id === "context-cockpit"), false);
+  assert.equal(pipeCore.resolveComponentVisualSpec("obsidian-living-frontier", "dark").repo, "obsidian-taxonomy-zotero-sync");
+  assert.equal(pipeCore.resolveComponentVisualSpec("zotero-living-frontier", "dark").repo, "zotero-library-sentinel");
+  assert.equal(pipeCore.resolveComponentVisualSpec("zotero-synthesis-matrix", "dark").repo, "zotero-taxonomy-constellation");
+  assert.equal(pipeCore.resolveComponentVisualSpec("zotero-taxonomy-constellation", "dark").id, "zotero-taxonomy-constellation@asstrole");
+  const zMatrixDraft = oCore.buildRedactedGitHubIssueDraft({
+    issueType: "bug",
+    sourcePluginId: "zotero-synthesis-matrix",
+    summary: "Scope switch check",
+    snapshot: {
+      platform: "zotero",
+      hostVersion: "11.0",
+      osFamily: "Linux",
+      installedPlugins: [{ id: "zotero-taxonomy-constellation@asstrole", name: "Taxonomy Constellation", version: "1.6.10", enabled: true }],
+    },
+  });
+  assert.equal(zMatrixDraft.repo, "zotero-taxonomy-constellation");
+  assert.match(zMatrixDraft.title, /\[Synthesis Matrix \(Zotero\)\]/);
+  assert.match(zMatrixDraft.body, /v1\.6\.10/);
 });

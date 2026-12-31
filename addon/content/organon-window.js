@@ -73,6 +73,7 @@
     showGuide: false,
     provider: "gemini",
     model: "gemini-3.5-flash-lite",
+    customModelInputOpen: false,
     tierMode: "auto",
     twoPhaseOrchestrate: false,
     includeFulltext: true,
@@ -214,12 +215,15 @@
     const api = getApi();
     if (!api) return;
     const savedTheme = String(api.getPref("themeMode", "auto") || "auto");
-    state.theme =
-      savedTheme === "user:light"
-        ? "light"
-        : savedTheme === "user:dark"
-        ? "dark"
-        : detectInitialOrganonTheme();
+    if (savedTheme.startsWith("user:")) {
+      try {
+        api.setPref("themeMode", "auto");
+      } catch (_) {}
+    }
+    if (typeof document !== "undefined" && document.documentElement) {
+      document.documentElement.removeAttribute("data-user-theme");
+    }
+    state.theme = detectInitialOrganonTheme();
     state.provider = String(api.getPref("provider", "gemini") || "gemini");
     state.model = String(api.getPref("model", "gemini-3.5-flash-lite") || "gemini-3.5-flash-lite");
     state.tierMode = String(api.getPref("tierMode", "auto") || "auto");
@@ -508,18 +512,85 @@
 
   // ── Safe Pure-DOM Markdown Renderer ──────────────────────────────────────
 
-  function appendInlineNodes(doc, parent, text) {
-    const tokens = zCore ? zCore.parseInlineMarkdownTokens(text) : [{ type: "text", text: String(text || "") }];
+  function tokenizeInlineFallback(text) {
+    const src = String(text || "");
+    const tokens = [];
+    const re = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^\]]+\]\([^)\s]+\))/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(src)) !== null) {
+      if (m.index > last) tokens.push({ type: "text", text: src.slice(last, m.index) });
+      const raw = m[0];
+      if (raw.startsWith("`") && raw.endsWith("`")) tokens.push({ type: "code", text: raw.slice(1, -1) });
+      else if (raw.startsWith("**") && raw.endsWith("**")) tokens.push({ type: "strong", text: raw.slice(2, -2) });
+      else if (raw.startsWith("*") && raw.endsWith("*")) tokens.push({ type: "em", text: raw.slice(1, -1) });
+      else if (raw.startsWith("[")) {
+        const sep = raw.indexOf("](");
+        const label = raw.slice(1, sep);
+        const rawUrl = raw.slice(sep + 2, -1);
+        const safeUrl = zCore && typeof zCore.sanitizeHref === "function" ? zCore.sanitizeHref(rawUrl) : (/^(?:zotero|https?):\/\//i.test(rawUrl) ? rawUrl : "");
+        if (safeUrl) tokens.push({ type: "link", text: label, href: safeUrl });
+        else tokens.push({ type: "text", text: label });
+      }
+      last = m.index + raw.length;
+    }
+    if (last < src.length) tokens.push({ type: "text", text: src.slice(last) });
+    return tokens;
+  }
+
+  function splitMarkdownTableRow(line) {
+    if (zCore && typeof zCore.splitTableCells === "function") return zCore.splitTableCells(line);
+    const s = String(line || "").trim().replace(/^\|/, "").replace(/\|$/, "");
+    const out = [];
+    let cur = "";
+    let inCode = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === "\\" && i + 1 < s.length && s[i + 1] === "|") {
+        cur += "|";
+        i += 1;
+        continue;
+      }
+      if (ch === "`") {
+        inCode = !inCode;
+        cur += ch;
+        continue;
+      }
+      if (ch === "|" && !inCode) {
+        out.push(cur.trim());
+        cur = "";
+        continue;
+      }
+      cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+
+  function appendInlineNodes(doc, parent, text, depth) {
+    const curDepth = Number(depth) || 0;
+    const tokens =
+      zCore && typeof zCore.parseInlineMarkdownTokens === "function"
+        ? zCore.parseInlineMarkdownTokens(text)
+        : tokenizeInlineFallback(text);
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i];
       if (tok.type === "code") {
-        parent.appendChild(el(doc, "code", "", tok.text));
+        parent.appendChild(el(doc, "code", "zao-inline-code", tok.text));
       } else if (tok.type === "strong") {
-        parent.appendChild(el(doc, "strong", "", tok.text));
+        const st = el(doc, "strong", "");
+        if (curDepth < 3 && /[`*\[]/.test(tok.text)) appendInlineNodes(doc, st, tok.text, curDepth + 1);
+        else st.textContent = tok.text;
+        parent.appendChild(st);
       } else if (tok.type === "em") {
-        parent.appendChild(el(doc, "em", "", tok.text));
+        const em = el(doc, "em", "");
+        if (curDepth < 3 && /[`*\[]/.test(tok.text)) appendInlineNodes(doc, em, tok.text, curDepth + 1);
+        else em.textContent = tok.text;
+        parent.appendChild(em);
       } else if (tok.type === "link") {
-        const a = el(doc, "span", "zao-link", tok.text);
+        const a = el(doc, "span", "zao-link");
+        if (curDepth < 3 && /[`*]/.test(tok.text)) appendInlineNodes(doc, a, tok.text, curDepth + 1);
+        else a.textContent = tok.text;
         a.setAttribute("role", "link");
         a.setAttribute("title", tok.href);
         a.addEventListener("click", () => {
@@ -537,7 +608,7 @@
     const wrap = el(doc, "div", "zao-md");
     const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
     const isDiv = (l) => /^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(String(l || ""));
-    const cells = (l) => String(l || "").trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+    const cells = (l) => splitMarkdownTableRow(l);
 
     let i = 0;
     while (i < lines.length) {
@@ -876,7 +947,7 @@
       return "This is a REFI-QDA project archive (.qdpx), not an Organon Blueprint Pack (.json). Import .qdpx codebooks in Command Center → Share & Diff or Qualitative Studio.";
     }
     if (lower.endsWith(".docx") || lower.endsWith(".odt")) {
-      return "This is a word-processor manuscript (.docx/.odt), not an Organon Blueprint Pack (.json). Audit manuscripts in Citation Provenance Auditor or Evidence Loom.";
+      return "This is a word-processor manuscript (.docx/.odt), not an Organon Blueprint Pack (.json). Audit manuscripts in Citation Provenance or Evidence Loom.";
     }
     if (lower.endsWith(".zip")) {
       return "This is a ZIP archive (.zip), not an Organon Blueprint Pack (.json). Open Colleague Share Kit .zip archives in Command Center → Share & Diff.";
@@ -886,7 +957,7 @@
     }
     if (headBytes && headBytes.length >= 4) {
       if (headBytes[0] === 0x50 && headBytes[1] === 0x4b && (headBytes[2] === 0x03 || headBytes[2] === 0x05 || headBytes[2] === 0x07)) {
-        return "This is a binary ZIP archive (.zip / .qdpx / .docx), not an Organon Blueprint Pack (.json). Open Share Kit .zip files in Command Center → Share & Diff, .qdpx in Qualitative Studio, or .docx in Citation Provenance Auditor.";
+        return "This is a binary ZIP archive (.zip / .qdpx / .docx), not an Organon Blueprint Pack (.json). Open Share Kit .zip files in Command Center → Share & Diff, .qdpx in Qualitative Studio, or .docx in Citation Provenance.";
       }
       if (headBytes.length >= 5 && headBytes[0] === 0x25 && headBytes[1] === 0x50 && headBytes[2] === 0x44 && headBytes[3] === 0x46 && headBytes[4] === 0x2d) {
         return "This is a PDF document (.pdf), not an Organon Blueprint Pack (.json). Choose a .json file exported from Visual Blueprint Studio.";
@@ -1037,56 +1108,53 @@
     });
     cmdRight.appendChild(saveThreadBtn);
 
+    const pgz =
+      (typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null) ||
+      (typeof window !== "undefined" && window.AporiaPipelineGuideZotero) ||
+      (getZotero() && getZotero().AporiaPipelineGuideZotero);
+
     const shareThreadBtn = el(doc, "button", "zao-btn is-sm zao-btn-with-ico");
-    appendGiftIconLabel(doc, shareThreadBtn, "+ Share Kit");
-    shareThreadBtn.setAttribute("title", "Stage privacy-scrubbed synthesis thread (.md) directly into the Colleague Share Kit Cart");
-    shareThreadBtn.addEventListener("click", async () => {
-      if (!state.messages.length) {
-        setStatus("Run or load a synthesis thread first before staging into Share Kit.", true);
-        render();
-        return;
-      }
-      const z = getZotero();
-      const pgz =
-        (typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null) ||
-        (typeof window !== "undefined" && window.AporiaPipelineGuideZotero) ||
-        (z && z.AporiaPipelineGuideZotero);
-      const stageFn = z && z.TaxonomyTriage && z.TaxonomyTriage.api && z.TaxonomyTriage.api.stageAssetsInShareKit;
-      if ((!pgz || typeof pgz.stageZoteroShareKitAssets !== "function") && typeof stageFn !== "function") {
-        setStatus("Share Kit Cart runtime unavailable.", true);
-        render();
-        return;
-      }
-      try {
-        const formatted = formatCurrentThreadMarkdown();
-        const slug = formatted.title.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 48);
-        const entries = [
-          {
-            id: `ext_organon_thread_${slug}`,
-            title: formatted.title,
-            fileName: `${slug}.md`,
-            ext: ".md",
-            stageId: "l5",
-            sourceLabel: "Atelier Organon",
-            content: formatted.markdown,
-            tags: ["#atelier-organon", "#synthesis-thread"],
-          },
-        ];
-        if (pgz && typeof pgz.stageZoteroShareKitAssets === "function") {
-          await pgz.stageZoteroShareKitAssets(window, entries, {
-            stageId: "l5",
-            sourceLabel: "Atelier Organon",
-            openShareTab: false,
-          });
-        } else {
-          await stageFn(entries, { parentWin: window, openShareTab: false });
-        }
-        setStatus("🎁 Staged Organon synthesis thread (.md) in 🛒 Colleague Share Kit.", false);
-      } catch (e) {
-        setStatus("Share Kit staging failed: " + (e.message || e), true);
-      }
-      render();
-    });
+    shareThreadBtn.setAttribute("type", "button");
+    if (pgz && typeof pgz.bindZoteroShareKitToggle === "function") {
+      pgz.bindZoteroShareKitToggle(doc, shareThreadBtn, {
+        labelIdle: "🎁 + Share Kit",
+        labelLoaded: "✓ Share Kit",
+        tipIdle: "Stage privacy-scrubbed synthesis thread (.md) directly into the Colleague Share Kit Cart",
+        tipLoaded: "Synthesis thread staged in Colleague Share Kit — click again to unload",
+        matchItem: (it) => Boolean(it && String(it.id || "").startsWith("ext_organon_thread_")),
+        buildAssets: () => {
+          if (!state.messages.length) {
+            setStatus("Run or load a synthesis thread first before staging into Share Kit.", true);
+            render();
+            return [];
+          }
+          const formatted = formatCurrentThreadMarkdown();
+          const slug = formatted.title.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 48);
+          return [
+            {
+              id: `ext_organon_thread_${slug}`,
+              title: formatted.title,
+              fileName: `${slug}.md`,
+              ext: ".md",
+              stageId: "l5-ai",
+              sourceLabel: "Atelier Organon",
+              content: formatted.markdown,
+              tags: ["#atelier-organon", "#synthesis-thread"],
+            },
+          ];
+        },
+        sourcePluginId: "zotero-atelier-organon@asstrole",
+        sourcePluginName: "Atelier Organon (Zotero)",
+        stageId: "l5-ai",
+        onToggled: (loaded) => {
+          if (loaded) setStatus("🎁 Staged Organon synthesis thread (.md) in 🛒 Colleague Share Kit.", false);
+          else setStatus("Removed Organon synthesis thread from Colleague Share Kit.", false);
+        },
+      });
+    } else {
+      appendGiftIconLabel(doc, shareThreadBtn, "+ Share Kit");
+      shareThreadBtn.setAttribute("title", "Stage privacy-scrubbed synthesis thread (.md) directly into the Colleague Share Kit Cart");
+    }
     cmdRight.appendChild(shareThreadBtn);
 
     const histBtn = el(doc, "button", "zao-btn is-sm" + (state.showThreadsDrawer ? " is-active" : ""), `📂 Threads (${state.savedThreads.length})`);
@@ -1168,20 +1236,34 @@
     ctxRow.appendChild(el(doc, "span", "zao-sub", summaryText));
 
     const toggleChip = (label, active, onClick, contextDesc) => {
+      const desc = contextDesc || "AI prompt context";
+      const tip = active
+        ? `${label}: ON (included in ${desc}) — click to exclude`
+        : `${label}: OFF (excluded from ${desc}) — click to include`;
+      if (pgz && typeof pgz.createZoteroAvionicsRocker === "function") {
+        const rk = pgz.createZoteroAvionicsRocker(doc, {
+          cls: "zao-toggle-chip",
+          compact: true,
+          label,
+          value: Boolean(active),
+          onLabel: "ON",
+          offLabel: "OFF",
+          title: tip,
+          onChange: () => onClick(),
+        });
+        if (rk) {
+          ctxRow.appendChild(rk);
+          return;
+        }
+      }
       const c = el(doc, "button", "zao-chip zao-toggle-chip" + (active ? " is-on" : " is-off"));
       c.setAttribute("type", "button");
       c.setAttribute("aria-pressed", active ? "true" : "false");
-      const desc = contextDesc || "AI prompt context";
-      c.setAttribute(
-        "title",
-        active
-          ? `${label}: ON (included in ${desc}) — click to exclude`
-          : `${label}: OFF (excluded from ${desc}) — click to include`
-      );
+      c.setAttribute("title", tip);
       const led = el(doc, "span", "zao-chip-led", active ? "●" : "○");
       led.setAttribute("aria-hidden", "true");
       c.appendChild(led);
-      c.appendChild(doc.createTextNode(label));
+      c.appendChild(doc.createTextNode(label + " | " + (active ? "ON" : "OFF")));
       c.addEventListener("click", onClick);
       ctxRow.appendChild(c);
     };
@@ -1216,16 +1298,16 @@
 
     // Routing Bar
     const routeRow = el(doc, "div", "zao-row");
-    const provSel = el(doc, "select", "zao-select");
     const list = oCore ? oCore.PROVIDER_LIST : [];
-    for (let i = 0; i < list.length; i++) {
-      const opt = el(doc, "option", "", list[i].label);
-      opt.setAttribute("value", list[i].id);
-      if (list[i].id === state.provider) opt.selected = true;
-      provSel.appendChild(opt);
-    }
-    provSel.addEventListener("change", () => {
-      state.provider = provSel.value;
+    const provOpts = list.map((p) => ({
+      value: p.id,
+      label: p.label,
+      badge: p.kind === "cli" ? "CLI" : p.id === "ollama" || p.id === "lmstudio" ? "LOCAL" : "HTTP",
+      desc: p.kind === "cli" ? "Local Desktop CLI runner" : p.baseURL || "",
+    }));
+    const onProviderPicked = (nextPid) => {
+      state.provider = nextPid;
+      state.customModelInputOpen = false;
       const preset = oCore ? oCore.getProviderPreset(state.provider) : null;
       state.model = preset ? (preset.defaultModel || "") : state.model;
       if (api) {
@@ -1233,46 +1315,74 @@
         api.setPref("model", state.model);
       }
       render();
-    });
-    routeRow.appendChild(provSel);
+    };
+    if (pgz && typeof pgz.createZoteroAvionicsSelect === "function") {
+      const provSel = pgz.createZoteroAvionicsSelect(doc, {
+        cls: "zao-select zao-prov-select",
+        compact: true,
+        kicker: "ENGINE",
+        heading: "AI PROVIDER / CLI RUNNER",
+        value: state.provider,
+        options: provOpts,
+        onChange: onProviderPicked,
+      });
+      if (provSel) routeRow.appendChild(provSel);
+    }
 
-    const modelSel = el(doc, "select", "zao-select");
     const models = oCore ? oCore.getDefaultModelsForProvider(state.provider) : [];
-    let matched = false;
-    for (let i = 0; i < models.length; i++) {
-      const opt = el(doc, "option", "", models[i]);
-      opt.setAttribute("value", models[i]);
-      if (models[i] === state.model) { opt.selected = true; matched = true; }
-      modelSel.appendChild(opt);
+    const isCustomProvider = state.provider === "custom" || state.provider === "cli-custom" || !models.length;
+    if (!isCustomProvider) {
+      const modelOpts = models.map((m) => ({ value: m, label: m }));
+      if (state.model && !models.includes(state.model)) {
+        modelOpts.push({ value: state.model, label: state.model, badge: "ACTIVE" });
+      }
+      modelOpts.push({ value: "__custom__", label: "Custom…", badge: "SLUG", desc: "Enter a custom model slug" });
+      const activeModelVal = state.customModelInputOpen ? "__custom__" : (state.model || (models[0] || "__custom__"));
+      if (pgz && typeof pgz.createZoteroAvionicsSelect === "function") {
+        const modelSel = pgz.createZoteroAvionicsSelect(doc, {
+          cls: "zao-select zao-model-select",
+          compact: true,
+          kicker: "MODEL",
+          heading: "ACTIVE MODEL",
+          value: activeModelVal,
+          options: modelOpts,
+          allowUnlistedValue: true,
+          onChange: (nextModel) => {
+            if (nextModel === "__custom__") {
+              state.customModelInputOpen = true;
+              render();
+              return;
+            }
+            state.customModelInputOpen = false;
+            state.model = nextModel;
+            if (api) api.setPref("model", state.model);
+            render();
+          },
+        });
+        if (modelSel) routeRow.appendChild(modelSel);
+      }
     }
-    if (state.model && !matched) {
-      const customOpt = el(doc, "option", "", state.model);
-      customOpt.setAttribute("value", state.model);
-      customOpt.selected = true;
-      modelSel.appendChild(customOpt);
-    }
-    modelSel.addEventListener("change", () => {
-      state.model = modelSel.value;
-      if (api) api.setPref("model", state.model);
-      render();
-    });
-    routeRow.appendChild(modelSel);
 
-    const modelInp = el(doc, "input", "zao-input zao-model-input");
-    modelInp.setAttribute("placeholder", "Custom model slug");
-    modelInp.value = state.model;
-    modelInp.addEventListener("change", () => {
-      state.model = modelInp.value.trim();
-      if (api) api.setPref("model", state.model);
-      render();
-    });
-    routeRow.appendChild(modelInp);
+    if (isCustomProvider || state.customModelInputOpen) {
+      const modelInp = el(doc, "input", "zao-input zao-model-input");
+      modelInp.setAttribute("placeholder", "Custom model slug");
+      modelInp.value = state.model;
+      modelInp.addEventListener("change", () => {
+        state.model = modelInp.value.trim();
+        if (api) api.setPref("model", state.model);
+        render();
+      });
+      routeRow.appendChild(modelInp);
+    }
 
     const tiers = ["auto", "active", "fast", "frontier"];
     for (let i = 0; i < tiers.length; i++) {
       const t = tiers[i];
       const lbl = t === "auto" ? "Auto" : t === "active" ? "Active" : t === "fast" ? "Fast" : "Frontier";
-      const tb = el(doc, "button", "zao-btn is-sm" + (!state.twoPhaseOrchestrate && state.tierMode === t ? " is-active" : ""), lbl);
+      const isTierOn = !state.twoPhaseOrchestrate && state.tierMode === t;
+      const tb = el(doc, "button", "zao-btn is-sm" + (isTierOn ? " is-active" : ""), lbl);
+      tb.setAttribute("type", "button");
+      tb.setAttribute("aria-pressed", isTierOn ? "true" : "false");
       tb.addEventListener("click", () => {
         state.tierMode = t;
         state.twoPhaseOrchestrate = false;
@@ -1323,8 +1433,10 @@
     }
     for (let i = 0; i < quick.length; i++) {
       const bp = quick[i];
-      const isOn = state.activeBlueprint && state.activeBlueprint.id === bp.id;
+      const isOn = Boolean(state.activeBlueprint && state.activeBlueprint.id === bp.id);
       const chip = el(doc, "button", "zao-chip" + (isOn ? " is-on" : ""), (bp.icon || "🧩") + " " + bp.cmd);
+      chip.setAttribute("type", "button");
+      chip.setAttribute("aria-pressed", isOn ? "true" : "false");
       chip.setAttribute("title", bp.desc || bp.title);
       chip.addEventListener("click", () => activateBlueprint(isOn ? null : bp));
       bpBar.appendChild(chip);
@@ -1463,7 +1575,9 @@
         }
 
         if (msg.role === "user") {
-          card.appendChild(el(doc, "div", "", msg.content));
+          const uBody = el(doc, "div", "zao-user-text");
+          appendInlineNodes(doc, uBody, msg.content);
+          card.appendChild(uBody);
         } else {
           card.appendChild(renderMarkdownBlock(doc, msg.content));
         }
@@ -1475,17 +1589,34 @@
           tc.appendChild(el(doc, "div", "zao-sub", "Suggested Zotero Tags (opt-in — nothing writes until you click Apply):"));
           const trow = el(doc, "div", "zao-row");
           msg.suggestedTags.forEach((tg) => {
-            const lbl = el(doc, "label", "zao-tag-lbl");
-            const cb = el(doc, "input", "");
-            cb.setAttribute("type", "checkbox");
-            cb.checked = checkedSet.has(tg);
-            cb.addEventListener("change", () => {
-              if (cb.checked) checkedSet.add(tg);
-              else checkedSet.delete(tg);
+            const isChecked = checkedSet.has(tg);
+            if (pgz && typeof pgz.createZoteroAvionicsRocker === "function") {
+              const rk = pgz.createZoteroAvionicsRocker(doc, {
+                cls: "zao-tag-lbl",
+                compact: true,
+                label: tg,
+                value: isChecked,
+                onLabel: "ON",
+                offLabel: "OFF",
+                onChange: (nextOn) => {
+                  if (nextOn) checkedSet.add(tg);
+                  else checkedSet.delete(tg);
+                },
+              });
+              if (rk) {
+                trow.appendChild(rk);
+                return;
+              }
+            }
+            const tagBtn = el(doc, "button", "zao-tag-lbl" + (isChecked ? " is-on" : " is-off"), (isChecked ? "● " : "○ ") + tg);
+            tagBtn.setAttribute("type", "button");
+            tagBtn.setAttribute("aria-pressed", isChecked ? "true" : "false");
+            tagBtn.addEventListener("click", () => {
+              if (checkedSet.has(tg)) checkedSet.delete(tg);
+              else checkedSet.add(tg);
+              render();
             });
-            lbl.appendChild(cb);
-            lbl.appendChild(doc.createTextNode(tg));
-            trow.appendChild(lbl);
+            trow.appendChild(tagBtn);
           });
           tc.appendChild(trow);
           const apBtn = el(doc, "button", "zao-btn is-sm is-primary", "Apply Checked Tags");
@@ -1538,10 +1669,16 @@
     const bps = getBlueprintsList();
     const wrap = el(doc, "div", "zao-studio");
 
+    const pgz =
+      (typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null) ||
+      (typeof window !== "undefined" && window.AporiaPipelineGuideZotero) ||
+      (getZotero() && getZotero().AporiaPipelineGuideZotero);
+
     // Left column: blueprint list + import/export
     const left = el(doc, "div", "zao-studio-col");
     const topActs = el(doc, "div", "zao-row");
-    const newBtn = el(doc, "button", "zao-btn is-sm is-primary", "+ New");
+    const newBtn = el(doc, "button", "zao-btn is-sm zao-btn-outline-accent", "+ New");
+    newBtn.setAttribute("type", "button");
     newBtn.addEventListener("click", () => {
       if (!bpCore) return;
       const nb = bpCore.createEmptyBlueprint({ id: "cust-" + Math.random().toString(36).slice(2, 9), cmd: "/custom-blueprint", title: "Custom Blueprint" });
@@ -1552,13 +1689,55 @@
     topActs.appendChild(newBtn);
 
     const expBtn = el(doc, "button", "zao-btn is-sm", "Export Pack");
+    expBtn.setAttribute("type", "button");
     expBtn.addEventListener("click", exportStudioPack);
     topActs.appendChild(expBtn);
 
     const shareBpBtn = el(doc, "button", "zao-btn is-sm zao-btn-with-ico");
-    appendGiftIconLabel(doc, shareBpBtn, "+ Share Kit");
-    shareBpBtn.setAttribute("title", "Stage Blueprint Pack (.json) directly into the Colleague Share Kit Cart");
-    shareBpBtn.addEventListener("click", stageStudioPackInShareKit);
+    shareBpBtn.setAttribute("type", "button");
+    if (pgz && typeof pgz.bindZoteroShareKitToggle === "function") {
+      pgz.bindZoteroShareKitToggle(doc, shareBpBtn, {
+        labelIdle: "🎁 + Share Kit",
+        labelLoaded: "✓ Share Kit",
+        tipIdle: "Stage Blueprint Pack (.json) directly into the Colleague Share Kit Cart",
+        tipLoaded: "Blueprint Pack staged in Colleague Share Kit — click again to unload",
+        matchItem: (it) => Boolean(it && String(it.id || "").startsWith("ext_organon_bp_")),
+        buildAssets: () => {
+          if (!bpCore) return [];
+          const api = getApi();
+          const custom = api ? api.getCustomBlueprints() : [];
+          const payload = state.studioDraft ? [state.studioDraft] : custom;
+          const pack = bpCore.exportBlueprintPack(payload, { name: "Atelier Organon Zotero Pack" });
+          const rawJson = JSON.stringify(pack, null, 2);
+          const safeJson = pgz && typeof pgz.scrubZoteroText === "function" ? pgz.scrubZoteroText(rawJson) : rawJson;
+          const dateISO = new Date().toISOString().slice(0, 10);
+          const slug = String((state.studioDraft && state.studioDraft.cmd) || "blueprint_pack").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+/, "");
+          return [
+            {
+              id: `ext_organon_bp_${slug}_${dateISO}`,
+              title: `Organon Blueprint Pack — ${slug}`,
+              fileName: `Organon_Blueprint_${slug}_${dateISO}.json`,
+              ext: ".json",
+              stageId: "l5-ai",
+              sourceLabel: "Atelier Organon",
+              content: safeJson,
+              tags: ["#atelier-organon", "#blueprint-pack"],
+            },
+          ];
+        },
+        sourcePluginId: "zotero-atelier-organon@asstrole",
+        sourcePluginName: "Atelier Organon (Zotero)",
+        stageId: "l5-ai",
+        onToggled: (loaded) => {
+          if (loaded) setStatus("🎁 Staged Organon Blueprint Pack (.json) in 🛒 Colleague Share Kit.", false);
+          else setStatus("Removed Organon Blueprint Pack from Colleague Share Kit.", false);
+        },
+      });
+    } else {
+      appendGiftIconLabel(doc, shareBpBtn, "+ Share Kit");
+      shareBpBtn.setAttribute("title", "Stage Blueprint Pack (.json) directly into the Colleague Share Kit Cart");
+      shareBpBtn.addEventListener("click", stageStudioPackInShareKit);
+    }
     topActs.appendChild(shareBpBtn);
 
     const fileInp = el(doc, "input", "");
@@ -1620,15 +1799,25 @@
     titleInp.addEventListener("input", () => { d.title = titleInp.value; });
     metaRow.appendChild(titleInp);
 
-    const tierSel = el(doc, "select", "zao-select");
-    ["active", "fast", "frontier"].forEach((t) => {
-      const o = el(doc, "option", "", "Tier: " + t);
-      o.setAttribute("value", t);
-      if (d.tier === t) o.selected = true;
-      tierSel.appendChild(o);
-    });
-    tierSel.addEventListener("change", () => { d.tier = tierSel.value; });
-    metaRow.appendChild(tierSel);
+    const studioTierOpts = [
+      { value: "active", label: "Tier: active", badge: "ACTIVE", desc: "Use active workbench provider" },
+      { value: "fast", label: "Tier: fast", badge: "FAST", desc: "Route to Fast tier defaults" },
+      { value: "frontier", label: "Tier: frontier", badge: "FRONTIER", desc: "Route to Frontier tier defaults" },
+    ];
+    if (pgz && typeof pgz.createZoteroAvionicsSelect === "function") {
+      const tierSel = pgz.createZoteroAvionicsSelect(doc, {
+        cls: "zao-select zao-tier-select",
+        compact: true,
+        kicker: "TIER",
+        heading: "BLUEPRINT TIER",
+        value: d.tier || "active",
+        options: studioTierOpts,
+        onChange: (nextTier) => {
+          d.tier = nextTier;
+        },
+      });
+      if (tierSel) metaRow.appendChild(tierSel);
+    }
     right.appendChild(metaRow);
 
     const leadTa = el(doc, "textarea", "zao-textarea");
@@ -1664,44 +1853,54 @@
       const isEnabled = blk.enabled !== false;
       const card = el(doc, "div", "zao-block-card" + (isEnabled ? " is-enabled" : " is-disabled"));
       const bh = el(doc, "div", "zao-row");
-      const cb = el(doc, "input", "");
-      cb.setAttribute("type", "checkbox");
-      cb.checked = isEnabled;
-      cb.setAttribute("title", isEnabled ? "Block ON (included in Blueprint) — click to exclude" : "Block OFF (excluded from Blueprint) — click to include");
-      const statePill = el(
-        doc,
-        "button",
-        "zao-state-pill" + (isEnabled ? " is-on" : " is-off"),
-        isEnabled ? "● ON" : "○ OFF"
-      );
-      statePill.setAttribute("type", "button");
-      statePill.setAttribute("aria-pressed", isEnabled ? "true" : "false");
-      statePill.setAttribute(
-        "title",
-        isEnabled
-          ? `${blk.title || "Block"}: ON (included in Blueprint) — click to exclude`
-          : `${blk.title || "Block"}: OFF (excluded from Blueprint) — click to include`
-      );
-      const syncBlockState = (nextOn) => {
-        blk.enabled = nextOn;
-        cb.checked = nextOn;
-        card.classList.toggle("is-enabled", nextOn);
-        card.classList.toggle("is-disabled", !nextOn);
-        statePill.classList.toggle("is-on", nextOn);
-        statePill.classList.toggle("is-off", !nextOn);
-        statePill.textContent = nextOn ? "● ON" : "○ OFF";
-        statePill.setAttribute("aria-pressed", nextOn ? "true" : "false");
-        const tip = nextOn
+      const getBlockTip = (on) =>
+        on
           ? `${blk.title || "Block"}: ON (included in Blueprint) — click to exclude`
           : `${blk.title || "Block"}: OFF (excluded from Blueprint) — click to include`;
-        cb.setAttribute("title", tip);
-        statePill.setAttribute("title", tip);
-        refreshLivePreview();
-      };
-      cb.addEventListener("change", () => syncBlockState(cb.checked));
-      statePill.addEventListener("click", () => syncBlockState(!cb.checked));
-      bh.appendChild(cb);
-      bh.appendChild(statePill);
+      if (pgz && typeof pgz.createZoteroAvionicsRocker === "function") {
+        const blkRocker = pgz.createZoteroAvionicsRocker(doc, {
+          cls: "zao-state-pill",
+          compact: true,
+          label: "Block",
+          value: isEnabled,
+          onLabel: "ON",
+          offLabel: "OFF",
+          title: getBlockTip(isEnabled),
+          onChange: (nextOn) => {
+            blk.enabled = Boolean(nextOn);
+            card.classList.toggle("is-enabled", Boolean(nextOn));
+            card.classList.toggle("is-disabled", !nextOn);
+            const tip = getBlockTip(Boolean(nextOn));
+            blkRocker.setAttribute("title", tip);
+            blkRocker.setAttribute("aria-label", tip);
+            refreshLivePreview();
+          },
+        });
+        if (blkRocker) bh.appendChild(blkRocker);
+      } else {
+        const statePill = el(
+          doc,
+          "button",
+          "zao-state-pill" + (isEnabled ? " is-on" : " is-off"),
+          isEnabled ? "● Block | ON" : "○ Block | OFF"
+        );
+        statePill.setAttribute("type", "button");
+        statePill.setAttribute("aria-pressed", isEnabled ? "true" : "false");
+        statePill.setAttribute("title", getBlockTip(isEnabled));
+        statePill.addEventListener("click", () => {
+          const nextOn = !(blk.enabled !== false);
+          blk.enabled = nextOn;
+          card.classList.toggle("is-enabled", nextOn);
+          card.classList.toggle("is-disabled", !nextOn);
+          statePill.classList.toggle("is-on", nextOn);
+          statePill.classList.toggle("is-off", !nextOn);
+          statePill.textContent = nextOn ? "● Block | ON" : "○ Block | OFF";
+          statePill.setAttribute("aria-pressed", nextOn ? "true" : "false");
+          statePill.setAttribute("title", getBlockTip(nextOn));
+          refreshLivePreview();
+        });
+        bh.appendChild(statePill);
+      }
       const btInp = el(doc, "input", "zao-input");
       btInp.style.flex = "1 1 160px";
       btInp.value = blk.title || "";
@@ -1739,7 +1938,7 @@
       if (vars.length) {
         const vr = el(doc, "div", "zao-row");
         vr.appendChild(el(doc, "span", "zao-sub", "Detected variables:"));
-        vars.forEach((v) => vr.appendChild(el(doc, "span", "zao-chip is-on", "{{" + v + "}}")));
+        vars.forEach((v) => vr.appendChild(el(doc, "span", "zao-var-lcd aa-lcd-readout", "{{" + v + "}}")));
         right.appendChild(vr);
       }
       const previewLbl = el(doc, "div", "zao-sub", "");
@@ -1757,11 +1956,13 @@
       right.appendChild(previewBox);
     }
 
-    const saveRow = el(doc, "div", "zao-row");
-    const saveBtn = el(doc, "button", "zao-btn is-primary", "Save Custom Blueprint");
+    const saveRow = el(doc, "div", "zao-row zao-studio-foot");
+    const saveBtn = el(doc, "button", "zao-btn zao-btn-outline-accent", "Save Custom Blueprint");
+    saveBtn.setAttribute("type", "button");
     saveBtn.addEventListener("click", saveStudioDraft);
     saveRow.appendChild(saveBtn);
-    const loadBtn = el(doc, "button", "zao-btn is-accent", "Load in Workbench");
+    const loadBtn = el(doc, "button", "zao-btn is-primary", "Load in Workbench →");
+    loadBtn.setAttribute("type", "button");
     loadBtn.addEventListener("click", () => {
       state.tab = "workbench";
       activateBlueprint(JSON.parse(JSON.stringify(d)));
@@ -1769,6 +1970,7 @@
     saveRow.appendChild(loadBtn);
     if (!d.builtInZotero && d.id && d.id.startsWith("cust-")) {
       const delBtn = el(doc, "button", "zao-btn", "Delete Custom");
+      delBtn.setAttribute("type", "button");
       delBtn.addEventListener("click", deleteStudioCustom);
       saveRow.appendChild(delBtn);
     }
@@ -1896,16 +2098,6 @@
       else loadDemoThread();
     });
     tabRightControls.appendChild(demoHeadBtn);
-
-    const themeBtn = el(doc, "button", "zao-btn is-sm", state.theme === "dark" ? "Light" : "Dark");
-    themeBtn.addEventListener("click", () => {
-      state._userToggledTheme = true;
-      state.theme = state.theme === "dark" ? "light" : "dark";
-      if (doc.documentElement) doc.documentElement.setAttribute("data-user-theme", state.theme);
-      if (api) api.setPref("themeMode", "user:" + state.theme);
-      render();
-    });
-    tabRightControls.appendChild(themeBtn);
 
     const openOrganonStudioGuide = (targetGuideId) => {
       if (typeof AporiaPipelineGuideZotero !== "undefined" && typeof AporiaPipelineGuideZotero.openStudioGuideDialog === "function") {
@@ -2072,18 +2264,36 @@
           }
         });
       }
-      try {
-        if (window.matchMedia) {
-          const mq = window.matchMedia("(prefers-color-scheme: light)");
-          const onMq = () => {
-            if (!state._userToggledTheme) {
-              state.theme = detectInitialOrganonTheme();
-              render();
-            }
-          };
-          if (typeof mq.addEventListener === "function") mq.addEventListener("change", onMq);
+      const applyTheme = (nextTheme) => {
+        const resolved = nextTheme === "light" || nextTheme === "dark" ? nextTheme : detectInitialOrganonTheme();
+        if (document.documentElement) {
+          document.documentElement.removeAttribute("data-user-theme");
+          document.documentElement.setAttribute("data-theme", resolved);
+          document.documentElement.style.background = resolved === "light" ? "#f8fafc" : "#05070a";
+          document.documentElement.style.colorScheme = resolved;
         }
-      } catch (_) {}
+        const rootEl = document.getElementById("zao-root");
+        if (rootEl) rootEl.setAttribute("data-theme", resolved);
+        if (state.theme !== resolved) {
+          state.theme = resolved;
+          render();
+        }
+      };
+      const pgzInit =
+        (typeof AporiaPipelineGuideZotero !== "undefined" ? AporiaPipelineGuideZotero : null) ||
+        (typeof window !== "undefined" && window.AporiaPipelineGuideZotero) ||
+        (getZotero() && getZotero().AporiaPipelineGuideZotero);
+      if (pgzInit && typeof pgzInit.bindZoteroThemeWatcher === "function") {
+        pgzInit.bindZoteroThemeWatcher(document, applyTheme, null, { persistent: true });
+      } else {
+        try {
+          if (window.matchMedia) {
+            const mq = window.matchMedia("(prefers-color-scheme: light)");
+            const onMq = () => applyTheme(detectInitialOrganonTheme());
+            if (typeof mq.addEventListener === "function") mq.addEventListener("change", onMq);
+          }
+        } catch (_) {}
+      }
       render();
       const args = window.arguments && window.arguments[0] ? window.arguments[0] : {};
       await applyLaunchRequest(args);

@@ -25,7 +25,7 @@ async function startup({ id, version, rootURI }, reason) {
     ["locale", "atelier-organon", "en-US", rootURI + "locale/en-US/"],
   ]);
 
-  const verQ = `?v=${encodeURIComponent(version || "1.1.9")}`;
+  const verQ = `?v=${encodeURIComponent(version || "1.1.10")}`;
   const isUriLoadError = (err) => {
     if (!err) return false;
     const name = String(err.name || "");
@@ -93,7 +93,7 @@ async function startup({ id, version, rootURI }, reason) {
     const ctx = {
       rootURI,
       addonID: id,
-      addonVersion: version || "1.1.9",
+      addonVersion: version || "1.1.10",
       OrganonCore: organonCoreCtx.module.exports,
       OrganonBlueprintCore: bpCoreCtx.module.exports,
       ZoteroOrganonCore: zCoreCtx.module.exports,

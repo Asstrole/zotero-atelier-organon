@@ -21,6 +21,10 @@ window.AtelierOrganonPrefs = {
       });
     }
 
+    if (pgz && typeof pgz.mountZoteroAvionicsSlots === "function") {
+      pgz.mountZoteroAvionicsSlots(document, document.getElementById("zao-prefpane"));
+    }
+
     this.renderSuitePills(api);
     this.populateProviderSelect("zao-pref-provider", api.getPref("provider", "gemini"), api);
     this.populateProviderSelect("zao-pref-fast-provider", api.getPref("fastProvider", "gemini"), api);
@@ -47,10 +51,31 @@ window.AtelierOrganonPrefs = {
       });
     };
 
-    const bindCheck = (id, prefKey) => {
+    const bindCheck = (id, prefKey, defBool = false) => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.checked = Boolean(api.getPref(prefKey, false));
+      const curVal = Boolean(api.getPref(prefKey, defBool));
+      if (el.classList && el.classList.contains("zao-rocker-slot") && el.parentNode) {
+        const label = el.getAttribute("data-label") || id;
+        if (pgz && typeof pgz.createZoteroAvionicsRocker === "function") {
+          const rk = pgz.createZoteroAvionicsRocker(document, {
+            id,
+            cls: "zao-pref-rocker",
+            compact: true,
+            label,
+            value: curVal,
+            onLabel: "ON",
+            offLabel: "OFF",
+            onChange: (nextOn) => api.setPref(prefKey, Boolean(nextOn)),
+          });
+          if (rk) {
+            rk._zaoBound = true;
+            el.parentNode.replaceChild(rk, el);
+            return;
+          }
+        }
+      }
+      el.checked = curVal;
       if (el._zaoBound) return;
       el._zaoBound = true;
       el.addEventListener("change", () => api.setPref(prefKey, Boolean(el.checked)));
@@ -102,11 +127,11 @@ window.AtelierOrganonPrefs = {
     bindVal("zao-cli-args", "cli.customArgs", false);
     bindCheck("zao-cli-flatpak", "cli.useFlatpakHost");
 
-    bindCheck("zao-ctx-fulltext", "context.includeFulltext");
-    bindCheck("zao-ctx-anns", "context.includeAnnotations");
-    bindCheck("zao-ctx-notes", "context.includeNotes");
-    bindCheck("zao-ctx-obj", "context.includeObjectives");
-    bindCheck("zao-ctx-pal", "context.includePalette");
+    bindCheck("zao-ctx-fulltext", "context.includeFulltext", true);
+    bindCheck("zao-ctx-anns", "context.includeAnnotations", true);
+    bindCheck("zao-ctx-notes", "context.includeNotes", true);
+    bindCheck("zao-ctx-obj", "context.includeObjectives", true);
+    bindCheck("zao-ctx-pal", "context.includePalette", true);
     bindVal("zao-ctx-chars", "context.maxCharsPerItem", true);
     bindVal("zao-ctx-items", "context.maxItems", true);
     bindVal("zao-note-tag", "note.tag", false);
@@ -129,8 +154,18 @@ window.AtelierOrganonPrefs = {
   populateProviderSelect(selId, activeVal, api) {
     const sel = document.getElementById(selId);
     if (!sel || !api.oCore) return;
-    while (sel.firstChild) sel.removeChild(sel.firstChild);
     const list = api.oCore.PROVIDER_LIST || [];
+    const opts = list.map((p) => ({
+      value: p.id,
+      label: p.label,
+      badge: p.kind === "cli" ? "CLI" : p.id === "ollama" || p.id === "lmstudio" ? "LOCAL" : "HTTP",
+      desc: p.kind === "cli" ? "Local Desktop CLI runner" : p.baseURL || "",
+    }));
+    if (typeof sel.setAvionicsOptions === "function") {
+      sel.setAvionicsOptions(opts, activeVal);
+      return;
+    }
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
     for (let i = 0; i < list.length; i++) {
       const opt = document.createElementNS("http://www.w3.org/1999/xhtml", "option");
       opt.setAttribute("value", list[i].id);
@@ -149,7 +184,7 @@ window.AtelierOrganonPrefs = {
     for (let i = 0; i < comps.length; i++) {
       const c = comps[i];
       const pill = document.createElementNS(NS, "span");
-      pill.className = "zao-suite-pill" + (c.active ? " is-active" : "");
+      pill.className = "zao-suite-pill aa-lcd-readout" + (c.active ? " is-active" : "");
       const dot = document.createElementNS(NS, "span");
       dot.className = "zao-suite-dot";
       pill.appendChild(dot);

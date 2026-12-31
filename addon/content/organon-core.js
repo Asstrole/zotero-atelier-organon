@@ -1617,7 +1617,7 @@
           "",
           "| Aspect | Fast Tier (`gemini-3.5-flash-lite`) | Frontier Tier (`claude-sonnet-5-5`) |",
           "|---|---|---|",
-          "| **Core Takeaway** | Lists negative-case inspection as a rigor check `[p. 7 | @caelli2003]` | Explains *why* disconfirming accounts sharpen thematic boundaries `[p. 9 | @caelli2003]` |",
+          "| **Core Takeaway** | Lists negative-case inspection as a rigor check `[p. 7 · @caelli2003]` | Explains *why* disconfirming accounts sharpen thematic boundaries `[p. 9 · @caelli2003]` |",
           "| **Actionable Prompt** | Tag outliers in **Qualitative Studio** | Pair outlier quotes as a **Dialectical Pair** in **Evidence Loom** |",
           "| **Risk Avoided** | Unrecorded coding exceptions | Premature consensus that flattens dissenting participant voices |",
           "",
@@ -1724,8 +1724,8 @@
       "",
       "| Dimension | Model A · Fast (`gemini-3.5-flash-lite`) | Model B · Frontier (`claude-sonnet-5-5`) |",
       "|---|---|---|",
-      "| **Focus** | Rapid 4-point rubric inventory `[p. 4 | @caelli2003]` | Epistemological tension & audit-trail integration `[p. 5 | @caelli2003]` |",
-      "| **Critical Gap Flagged** | Notes congruence requirement | Flags mismatch when positivist validity terms leak into interpretive design `[p. 7 | @caelli2003]` |",
+      "| **Focus** | Rapid 4-point rubric inventory `[p. 4 · @caelli2003]` | Epistemological tension & audit-trail integration `[p. 5 · @caelli2003]` |",
+      "| **Critical Gap Flagged** | Notes congruence requirement | Flags mismatch when positivist validity terms leak into interpretive design `[p. 7 · @caelli2003]` |",
       "| **Next Suite Action** | Tag highlights in Taxonomy Triage | Verify verbatim quotes in **Citation Provenance** & draft §3.4 in **Evidence Loom** |",
       "",
       "> **Synthesis Insight `[p. 9 | @caelli2003]`:** Pairing transparent theoretical positioning with an explicit audit trail converts generic qualitative inquiry from an under-specified fallback into a defensible methodological design.",
@@ -1813,25 +1813,54 @@
   const GITHUB_OWNER = "Asstrole";
 
   const SUITE_REPO_CATALOG = Object.freeze([
-    { id: "taxonomy-zotero-sync", repo: "obsidian-taxonomy-zotero-sync", name: "Zotero Desk", platform: "obsidian", layer: "L0", stageId: "l0", viewTypes: ["taxonomy-zotero-sync-cc", "taxonomy-zotero-sync-collections", "taxonomy-zotero-sync-sidebar", "taxonomy-zotero-sync-inspector", "taxonomy-zotero-sync-pdf", "taxonomy-zotero-sync-pdf-annotations", "taxonomy-zotero-sync-note", "taxonomy-zotero-sync-sentinel", "taxonomy-zotero-sync-media"] },
-    { id: "taxonomy-notetaker", repo: "obsidian-taxonomy-notetaker", name: "Taxonomy Note-Taker", platform: "obsidian", layer: "L1", stageId: "l1", viewTypes: [] },
+    { id: "taxonomy-zotero-sync", repo: "obsidian-taxonomy-zotero-sync", name: "Zotero Desk", platform: "obsidian", layer: "L0", stageId: "l0", viewTypes: ["taxonomy-zotero-sync-cc", "taxonomy-zotero-sync-collections", "taxonomy-zotero-sync-sidebar", "taxonomy-zotero-sync-inspector", "taxonomy-zotero-sync-pdf", "taxonomy-zotero-sync-pdf-annotations", "taxonomy-zotero-sync-note", "taxonomy-zotero-sync-sentinel", "taxonomy-zotero-sync-sentinel-sidebar", "taxonomy-zotero-sync-media", "obsidian-library-sentinel", "obsidian-living-frontier", "obsidian-citation-chaser", "obsidian-zotero-pdf-reader", "obsidian-template-studio"] },
+    { id: "taxonomy-notetaker", repo: "obsidian-taxonomy-notetaker", name: "Taxonomy Note-Taker", platform: "obsidian", layer: "L1", stageId: "l1", viewTypes: ["obsidian-taxonomy-digest"] },
     { id: "qualitative-studio", repo: "obsidian-qualitative-studio", name: "Qualitative Studio", platform: "obsidian", layer: "L1.5", stageId: "l15", viewTypes: ["qualitative-studio-workspace", "qualitative-studio-view"] },
-    { id: "taxonomy-pdf-triage", repo: "obsidian-taxonomy-triage", name: "Taxonomy Triage & Command Center", platform: "obsidian", layer: "L2", stageId: "l2", viewTypes: ["taxonomy-command-center", "taxonomy-research-radar"] },
-    { id: "taxonomy-constellation", repo: "obsidian-taxonomy-constellation", name: "Taxonomy Constellation", platform: "obsidian", layer: "L3", stageId: "l3", viewTypes: ["taxonomy-constellation-view"] },
+    { id: "taxonomy-pdf-triage", repo: "obsidian-taxonomy-triage", name: "Taxonomy Triage & Command Center", platform: "obsidian", layer: "L2", stageId: "l2", viewTypes: ["taxonomy-command-center", "tpt-command-center", "taxonomy-research-radar", "tpt-research-radar", "obsidian-command-center", "obsidian-research-radar", "obsidian-study-chronicle", "obsidian-package-builder", "obsidian-yaml-schema"] },
+    { id: "taxonomy-constellation", repo: "obsidian-taxonomy-constellation", name: "Taxonomy Constellation", platform: "obsidian", layer: "L3", stageId: "l3", viewTypes: ["taxonomy-constellation-view", "taxonomy-synthesis-matrix", "obsidian-synthesis-matrix", "obsidian-nested-tag-tree"] },
     { id: "evidence-loom", repo: "obsidian-evidence-loom", name: "Evidence Loom", platform: "obsidian", layer: "L3.5", stageId: "l35", viewTypes: ["evidence-loom-workspace", "evidence-loom-view"] },
-    { id: "citation-provenance", repo: "obsidian-citation-provenance", name: "Citation Provenance Auditor", platform: "obsidian", layer: "L4", stageId: "l4", viewTypes: ["citation-provenance-audit"] },
-    { id: "atelier-organon", repo: "obsidian-atelier-organon", name: "Atelier Organon", platform: "obsidian", layer: "L5", stageId: "l5-ai", viewTypes: ["atelier-organon-view"] },
+    { id: "citation-provenance", repo: "obsidian-citation-provenance", name: "Citation Provenance", platform: "obsidian", layer: "L4", stageId: "l4", viewTypes: ["citation-provenance-audit"] },
+    { id: "atelier-organon", repo: "obsidian-atelier-organon", name: "Atelier Organon", platform: "obsidian", layer: "L5", stageId: "l5-ai", viewTypes: ["atelier-organon-view", "atelier-organon-workbench", "obsidian-blueprint-studio", "obsidian-suite-doctor"] },
     { id: "vault-fleet-sync", repo: "obsidian-vault-fleet-sync", name: "Vault Fleet Sync", platform: "obsidian", layer: "L5", stageId: "l5-fleet", viewTypes: ["vault-fleet-matrix-view"] },
-    { id: "zotero-library-sentinel@asstrole", repo: "zotero-library-sentinel", name: "Library Sentinel (Zotero)", platform: "zotero", layer: "L0", stageId: "l0", viewTypes: ["zotero-library-sentinel"] },
-    { id: "zotero-taxonomy-notetaker@asstrole", repo: "zotero-taxonomy-notetaker", name: "Taxonomy Note-Taker (Zotero)", platform: "zotero", layer: "L1", stageId: "l1", viewTypes: ["zotero-taxonomy-notetaker"] },
+    { id: "zotero-library-sentinel@asstrole", repo: "zotero-library-sentinel", name: "Library Sentinel (Zotero)", platform: "zotero", layer: "L0", stageId: "l0", viewTypes: ["zotero-library-sentinel", "zotero-living-frontier"] },
+    { id: "zotero-taxonomy-notetaker@asstrole", repo: "zotero-taxonomy-notetaker", name: "Taxonomy Note-Taker (Zotero)", platform: "zotero", layer: "L1", stageId: "l1", viewTypes: ["zotero-taxonomy-notetaker", "zotero-taxonomy-digest", "zotero-nested-tag-tree"] },
     { id: "zotero-qualitative-studio@asstrole", repo: "zotero-qualitative-studio", name: "Qualitative Studio (Zotero)", platform: "zotero", layer: "L1.5", stageId: "l15", viewTypes: ["zotero-qualitative-studio"] },
-    { id: "zotero-taxonomy-triage@asstrole", repo: "zotero-taxonomy-triage", name: "Taxonomy Triage (Zotero)", platform: "zotero", layer: "L2", stageId: "l2", viewTypes: ["zotero-taxonomy-triage", "zotero-command-center"] },
-    { id: "zotero-taxonomy-constellation@asstrole", repo: "zotero-taxonomy-constellation", name: "Taxonomy Constellation (Zotero)", platform: "zotero", layer: "L3", stageId: "l3", viewTypes: ["zotero-taxonomy-constellation"] },
+    { id: "zotero-taxonomy-triage@asstrole", repo: "zotero-taxonomy-triage", name: "Taxonomy Triage (Zotero)", platform: "zotero", layer: "L2", stageId: "l2", viewTypes: ["zotero-taxonomy-triage", "zotero-command-center", "zotero-research-radar", "zotero-study-chronicle", "zotero-package-builder"] },
+    { id: "zotero-taxonomy-constellation@asstrole", repo: "zotero-taxonomy-constellation", name: "Taxonomy Constellation (Zotero)", platform: "zotero", layer: "L3", stageId: "l3", viewTypes: ["zotero-taxonomy-constellation", "zotero-synthesis-matrix"] },
     { id: "zotero-evidence-loom@asstrole", repo: "zotero-evidence-loom", name: "Evidence Loom (Zotero)", platform: "zotero", layer: "L3.5", stageId: "l35", viewTypes: ["zotero-evidence-loom"] },
     { id: "zotero-citation-provenance@asstrole", repo: "zotero-citation-provenance", name: "Citation Provenance (Zotero)", platform: "zotero", layer: "L4", stageId: "l4", viewTypes: ["zotero-citation-provenance"] },
-    { id: "zotero-atelier-organon@asstrole", repo: "zotero-atelier-organon", name: "Atelier Organon (Zotero)", platform: "zotero", layer: "L5", stageId: "l5-ai", viewTypes: ["zotero-atelier-organon"] },
+    { id: "zotero-atelier-organon@asstrole", repo: "zotero-atelier-organon", name: "Atelier Organon (Zotero)", platform: "zotero", layer: "L5", stageId: "l5-ai", viewTypes: ["zotero-atelier-organon", "zotero-blueprint-studio", "zotero-suite-doctor"] },
     { id: "aporia-atelier-mcp", repo: "aporia-atelier-mcp", name: "Aporia Atelier MCP", platform: "mcp", layer: "L5", stageId: "l5-ai", viewTypes: ["aporia-atelier-mcp"] },
   ]);
+
+  const SUITE_SUBCOMPONENT_LABELS = Object.freeze({
+    "obsidian-library-sentinel": "Library Sentinel (Obsidian)",
+    "obsidian-living-frontier": "Living Frontier & Citation Chaser (Obsidian)",
+    "obsidian-citation-chaser": "Living Frontier & Citation Chaser (Obsidian)",
+    "zotero-living-frontier": "Living Frontier & Citation Chaser (Zotero)",
+    "obsidian-zotero-pdf-reader": "Zotero Desk PDF Reader & Template Studio",
+    "obsidian-template-studio": "Visual Import Template Studio",
+    "obsidian-taxonomy-digest": "Taxonomy Digest (Obsidian)",
+    "zotero-taxonomy-digest": "Taxonomy Digest (Zotero)",
+    "obsidian-nested-tag-tree": "Nested Tag Tree Explorer (Obsidian)",
+    "zotero-nested-tag-tree": "Nested Tag Tree Explorer (Zotero)",
+    "obsidian-command-center": "Aporia Command Center (Obsidian)",
+    "zotero-command-center": "Aporia Command Center (Zotero)",
+    "obsidian-research-radar": "Research Radar (Obsidian)",
+    "zotero-research-radar": "Research Radar (Zotero)",
+    "obsidian-study-chronicle": "Study Chronicle (Obsidian)",
+    "zotero-study-chronicle": "Study Chronicle (Zotero)",
+    "obsidian-package-builder": "6-Bay Package Builder & Share Kit (Obsidian)",
+    "zotero-package-builder": "6-Bay Package Builder & Share Kit (Zotero)",
+    "obsidian-synthesis-matrix": "Synthesis Matrix (Obsidian .base)",
+    "taxonomy-synthesis-matrix": "Synthesis Matrix (Obsidian .base)",
+    "zotero-synthesis-matrix": "Synthesis Matrix (Zotero)",
+    "obsidian-blueprint-studio": "Visual Blueprint Studio (Obsidian)",
+    "zotero-blueprint-studio": "Visual Blueprint Studio (Zotero)",
+    "obsidian-suite-doctor": "Organon Suite Doctor & Capture Cart (Obsidian)",
+    "zotero-suite-doctor": "Organon Suite Doctor & Capture Cart (Zotero)",
+    "obsidian-yaml-schema": "YAML Property Map & Open Schema",
+  });
 
   const ALLOWED_DOCTOR_ACTIONS = Object.freeze([
     "run-handyman-sweep",
@@ -2287,6 +2316,12 @@
     if (/constellation|tag tree|graph|canvas|excalidraw|visual book/.test(ctxTopic)) {
       recommendations.push("Visual Books & Constellation: `.excalidraw.md` visual canvases require the Excalidraw community plugin to render visually; SVG and PDF 1.4 Visual Books work standalone with zero extra plugins.");
     }
+    if (/synthesis.?matrix|\.base\b|#tier|#prisma|#stance/.test(ctxTopic)) {
+      recommendations.push("Synthesis Matrix (Obsidian `.base` & Zotero Desktop): Reads/writes 2-way `#tier/*`, `#prisma/*`, and `#stance/*` tags across Obsidian frontmatter and Zotero item tags. In Obsidian, use `Hydrate YAML` to persist inferred Louvain cluster/design properties into note frontmatter; in Zotero, toggle `[● Subcollections | ON/OFF]` in the Scope bar to include nested collections.");
+    }
+    if (/living.?frontier|citation.?chaser|snowball|openalex|unpaywall|_frontier_inbox/.test(ctxTopic)) {
+      recommendations.push("Living Frontier & Citation Chaser (Obsidian Zotero Desk & Zotero Library Sentinel): Performs zero automatic network calls until you click Search/Verify. Use `🔗 Cited By` (forward) and `📚 References` (backward all-time) for bidirectional OpenAlex snowballing, right-click 1–25 references in any PDF or Markdown note to batch-chase with Unpaywall/OpenAlex OA PDFs and `dc:relation` links, and select any Personal or writable Shared Group `_Frontier_Inbox` destination.");
+    }
     if (snapshot.studyChronicle && snapshot.studyChronicle.orangeCount > 0) {
       const sc = snapshot.studyChronicle;
       const staleNote = sc.staleLevels && sc.staleLevels.length ? ` (${sc.staleLevels.join(", ")})` : "";
@@ -2383,13 +2418,18 @@
     const o = opts && typeof opts === "object" ? opts : {};
     const issueType = normalizeIssueType(o.issueType);
     const { snapshot, scrubbedCount: snapScrubbed } = scrubSuiteSnapshot(o.snapshot || {});
-    const repoEntry = resolveSuiteRepoForPlugin(o.sourcePluginId || snapshot.sourcePluginId, snapshot.platform);
+    const rawRequestedId = String(o.sourcePluginId || snapshot.sourcePluginId || "").trim().toLowerCase();
+    const repoEntry = resolveSuiteRepoForPlugin(rawRequestedId, snapshot.platform);
+    const subComponentLabel = Object.prototype.hasOwnProperty.call(SUITE_SUBCOMPONENT_LABELS, rawRequestedId)
+      ? SUITE_SUBCOMPONENT_LABELS[rawRequestedId]
+      : "";
+    const targetDisplayName = subComponentLabel || repoEntry.name;
 
     const typeMeta =
       issueType === "feature"
         ? {
             prefix: "[Feature]",
-            defaultTitle: `[Feature] [${repoEntry.name}] `,
+            defaultTitle: `[Feature] [${targetDisplayName}] `,
             labels: ["enhancement", "organon-doctor"],
             summaryHeading: "### Problem / Research Workflow Need",
             stepsHeading: "### Proposed Workflow or Design",
@@ -2400,22 +2440,22 @@
         : issueType === "suggestion"
         ? {
             prefix: "[Suggestion]",
-            defaultTitle: `[Suggestion] [${repoEntry.name}] `,
+            defaultTitle: `[Suggestion] [${targetDisplayName}] `,
             labels: ["suggestion", "organon-doctor"],
             summaryHeading: "### Idea / UI or UX Refinement",
             stepsHeading: "### Affected View / Context",
             defaultSummary: "(Share your suggestion or usability improvement.)",
-            defaultSteps: `View: ${repoEntry.name}${snapshot.activeTab ? " · " + snapshot.activeTab : ""}`,
+            defaultSteps: `View: ${targetDisplayName}${snapshot.activeTab ? " · " + snapshot.activeTab : ""}`,
             includeErrors: Boolean(o.includeErrors),
           }
         : {
             prefix: "[Bug]",
-            defaultTitle: `[${repoEntry.name}] Issue report`,
+            defaultTitle: `[${targetDisplayName}] Issue report`,
             labels: ["bug", "organon-doctor"],
             summaryHeading: "### Summary",
             stepsHeading: "### Steps to Reproduce",
             defaultSummary: "(Describe what happened and what you expected.)",
-            defaultSteps: "1. Open " + repoEntry.name + "\n2. ...\n3. Observe ...",
+            defaultSteps: "1. Open " + targetDisplayName + "\n2. ...\n3. Observe ...",
             includeErrors: o.includeErrors !== false,
           };
 
@@ -2424,7 +2464,7 @@
       rawTitle
         ? rawTitle
         : snapshot.activeIssue && issueType === "bug"
-        ? `[${repoEntry.name}] ${snapshot.activeIssue.slice(0, 80)}`
+        ? `[${targetDisplayName}] ${snapshot.activeIssue.slice(0, 80)}`
         : typeMeta.defaultTitle.trim()
     );
     const summaryClean = scrubDiagnosticText(
@@ -2544,7 +2584,7 @@
     bodyParts.push(
       "",
       "### Environment (Privacy-Scrubbed)",
-      `- **Plugin:** ${repoEntry.name} (\`${repoEntry.id}\`) \`v${versionStr}\``,
+      `- **Plugin:** ${subComponentLabel ? subComponentLabel + " · " : ""}${repoEntry.name} (\`${repoEntry.id}\`) \`v${versionStr}\``,
       `- **Host:** ${snapshot.platform}${snapshot.hostVersion ? " " + snapshot.hostVersion : ""}${snapshot.osFamily ? " · " + snapshot.osFamily : ""}${snapshot.isMobile ? " (Mobile)" : " (Desktop)"}`
     );
     if (cleanContextTags.length > 0) {
@@ -2580,7 +2620,7 @@
       repo: repoEntry.repo,
       repoFull: `${GITHUB_OWNER}/${repoEntry.repo}`,
       pluginId: repoEntry.id,
-      pluginName: repoEntry.name,
+      pluginName: targetDisplayName,
       title: titleClean.text,
       body,
       labels,
