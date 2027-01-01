@@ -9,7 +9,7 @@
   const PREF_PREFIX = "extensions.zotero.atelier-organon.";
   const TRIAGE_PREF_PREFIX = "extensions.taxonomy-triage.";
   const PLUGIN_ID = "zotero-atelier-organon";
-  const DEFAULT_VERSION = "1.1.10";
+  const DEFAULT_VERSION = "1.1.11";
   const XHTML_NS = "http://www.w3.org/1999/xhtml";
   const MENU_CLASS = "zao-injected-menu";
   const PANE_SECTION_ID = "atelier-organon-pane";

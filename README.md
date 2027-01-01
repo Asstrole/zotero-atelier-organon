@@ -11,11 +11,11 @@
 <img src="docs/layer-badge.svg" height="26" alt="L5 · WORKBENCH">
 
 <p><strong>Layer 5 · AI Workbench &amp; Blueprint Studio Suite Plugin for Aporia Atelier</strong><br>
-<sub>Zotero 7–11 · <code>v1.1.0</code> · Local-First · Verbatim-Grounded · Companion: <a href="https://github.com/Asstrole/obsidian-atelier-organon">Obsidian Edition</a></sub></p>
+<sub>Zotero 7–11 · <code>v1.1.11</code> · Local-First · Verbatim-Grounded · Companion: <a href="https://github.com/Asstrole/obsidian-atelier-organon">Obsidian Edition</a></sub></p>
 
 <p><sub><a href="https://github.com/Asstrole/obsidian-taxonomy-zotero-sync">L0 · Zotero Desk</a> · <a href="https://github.com/Asstrole/zotero-library-sentinel">L0 · Sentinel</a> · <a href="https://github.com/Asstrole/zotero-taxonomy-notetaker">L1 · Note-Taker</a> · <a href="https://github.com/Asstrole/zotero-qualitative-studio">L1.5 · Qualitative</a> · <a href="https://github.com/Asstrole/zotero-taxonomy-triage">L2 · Triage</a> · <a href="https://github.com/Asstrole/zotero-taxonomy-constellation">L3 · Constellation</a> · <a href="https://github.com/Asstrole/zotero-evidence-loom">L3.5 · Loom</a> · <a href="https://github.com/Asstrole/zotero-citation-provenance">L4 · Provenance</a> · <strong>L5 · Organon</strong> · <a href="https://github.com/Asstrole/obsidian-vault-fleet-sync">Fleet Sync</a> · <a href="https://github.com/Asstrole/aporia-atelier-mcp">MCP</a></sub></p>
 
-<p><sub><strong>Jump to:</strong> <a href="#whats-new-in-v110">What's New</a> · <a href="#installation">Install</a> · <a href="#60-second-quick-start">60s Demo &amp; Quick Start</a> · <a href="#key-capabilities">Features</a> · <a href="#privacy">Privacy &amp; Security</a> · <a href="TESTING.md">Testing &amp; Status</a> · <a href="#citing-in-academic-work-apa-7th--bibtex">Cite (APA 7)</a> · <a href="CHANGELOG.md">Changelog</a></sub></p>
+<p><sub><strong>Jump to:</strong> <a href="#whats-new-in-v1111">What's New</a> · <a href="#installation">Install</a> · <a href="#60-second-quick-start">60s Demo &amp; Quick Start</a> · <a href="#key-capabilities">Features</a> · <a href="#privacy">Privacy &amp; Security</a> · <a href="TESTING.md">Testing &amp; Status</a> · <a href="#citing-in-academic-work-apa-7th--bibtex">Cite (APA 7)</a> · <a href="CHANGELOG.md">Changelog</a></sub></p>
 
 </div>
 
@@ -35,6 +35,11 @@
 Multi-model AI workbench, Desktop CLI agent router, **Visual Blueprint Studio (`ao-blueprint-pack-v1`)**, and silent PDF-grounded research assistant for Zotero 7–11 — the Zotero twin of `obsidian-atelier-organon` inside the **Aporia Atelier Scholarly Research Suite**.
 
 ![Atelier Organon Workbench & Visual Blueprint Studio](docs/organon-workbench-preview.svg)
+
+### What's New in v1.1.11
+
+- **`41`-Module Strictly In-Suite `L0 → L5` Component & Workspace Mode Selector (`Choose Aporia Atelier Component`):** Expanded `F4` Organon Suite Doctor & Issue Reporter's visual picker across all `41` strictly in-suite `L0 → L5` plugins and major workspace sub-modes (including symmetric Zotero & Obsidian `L0 · Living Frontier & Citation Chaser` and `L3 · Synthesis Matrix`), auto-detecting the active Zotero window and routing sub-mode bug reports or feature suggestions cleanly to their parent GitHub repositories.
+- **Atomic `.tmp`/`.bak` Cross-Session 2-Mode `[🛒]` Atelier Cart Persistence, Zero-Comment `👁️ Visual Peek`, Full-Sidebar Royal Violet Mode 2 & `100%` Zero-`<select>`/`<menulist>` Zotero Selectors:** Crash-safe `IOUtils` atomic `.tmp` → `.bak` persistence (`aporia-atelier-cart.json`) with boot self-healing, Study Chronicle Executive Telemetry SVG `👁️ Visual Peek`, commanding 2-Mode Bay Selector (Deep Emerald `MODE 1 · LOCAL BUNDLE` + `6-Bay Package Builder` Studio Card & 2-way latched Quick-Stage toggles vs. Royal Violet `MODE 2 · SUITE DOCTOR`), 4-Archetype Avionics de-pilling, `0` native `<select>`/`<menulist>` menus across Workbench, Blueprint Studio & Preferences (with live Dark/Light overlay theme watching), and upgraded `[?]` Visual Studio Guides.
 
 ### What's New in v1.1.0
 
@@ -82,14 +87,14 @@ All provider requests execute only when you explicitly click Run/Send. Zero back
 Machine-readable citation metadata is available in [`CITATION.cff`](CITATION.cff) (used by GitHub's *Cite this repository* sidebar), and offline test scope plus Public Beta limitations are documented in [`TESTING.md`](TESTING.md).
 
 **APA 7th Edition (§10.10 Computer Software):**
-> Aporia Atelier. (2026). *Atelier Organon for Zotero 7–11* (Version 1.1.0) [Computer software]. https://github.com/Asstrole/zotero-atelier-organon
+> Aporia Atelier. (2026). *Atelier Organon for Zotero 7–11* (Version 1.1.11) [Computer software]. https://github.com/Asstrole/zotero-atelier-organon
 
 **BibTeX:**
 ```bibtex
 @software{aporia_atelier_zotero_atelier_organon_2026,
   author  = {{Aporia Atelier}},
   title   = {Atelier Organon for Zotero 7--11},
-  version = {1.1.0},
+  version = {1.1.11},
   year    = {2026},
   url     = {https://github.com/Asstrole/zotero-atelier-organon},
   license = {MIT}
